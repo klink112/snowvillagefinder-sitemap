@@ -6,11 +6,16 @@ from a local export that is not in the repo). Run this after a rebuild so
 the eBay CTA, checklist and retirement affiliate links, GA4 tag, and
 section-specific EPN customids are preserved.
 
+On each /values/ piece page it also writes a plain answer as the first
+paragraph under the H1, using only prices already in that page, and
+regenerates values/index.json for the Softr "See value" link.
+
 Idempotent: safe to run on pages that already have the upgrades.
 """
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 from html import escape, unescape
@@ -74,6 +79,26 @@ RETIRED_LI = re.compile(
 )
 MISSING_ITEMS = {"", "—", "–", "-"}
 
+GUIDE_ORIGIN = "https://guide.snowvillagefinder.com"
+# Numbers come only from the existing eBay paragraph. Asking and sold stay distinct.
+ASKING_RE = re.compile(
+    r"^Current eBay asking prices for .+ run \$([0-9][0-9,]*(?:\.\d+)?)–\$([0-9][0-9,]*(?:\.\d+)?) "
+    r"across (\d+) listings, with a \$([0-9][0-9,]*(?:\.\d+)?) median ask \(checked [^)]+\)\. "
+    r"These are asking prices, not sold prices;"
+)
+SOLD_RE = re.compile(
+    r"^(?:Recent|Current) eBay sold prices for .+ run \$([0-9][0-9,]*(?:\.\d+)?)–\$([0-9][0-9,]*(?:\.\d+)?) "
+    r"across \d+ sales, with a \$([0-9][0-9,]*(?:\.\d+)?) median (?:sale|sold price)"
+)
+EBAY_P = re.compile(r"<h2>eBay prices</h2>\s*<p>(.*?)</p>", re.S)
+LDJSON_RE = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
+LINE1_RE = re.compile(r'\n  <p class="line1">.*?</p>')
+META_DESC_RE = re.compile(r'<meta name="description" content="[^"]*">')
+CANON_RE = re.compile(r'<link rel="canonical" href="([^"]+)">')
+ANSWER_SLOT_RE = re.compile(
+    r'</h1>\n  <p class="line1">.*?</p>\n  <div class="hero-cta">', re.S
+)
+
 
 def epn_href(query: str, section: str) -> str:
     nkw = quote_plus(query)
@@ -91,6 +116,121 @@ def ensure_ga(text: str) -> str:
 def retarget_customid(text: str, customid: str) -> str:
     """Replace bare customid=svf, leaving svf-values / svf-checklist / svf-retired alone."""
     return re.sub(r"customid=svf(?=&)", f"customid={customid}", text)
+
+
+def is_value_piece(path: Path) -> bool:
+    rel = path.relative_to(ROOT).as_posix()
+    return rel.startswith("values/") and path.name != "index.html"
+
+
+def product_node(text: str) -> dict:
+    raw = LDJSON_RE.search(text)
+    if not raw:
+        raise RuntimeError("missing ld+json")
+    data = json.loads(raw.group(1))
+    if isinstance(data, dict):
+        data = [data]
+    for node in data:
+        if isinstance(node, dict) and node.get("@type") == "Product":
+            return node
+    raise RuntimeError("missing Product node")
+
+
+def record_id_from(prod: dict) -> str:
+    url = str(prod.get("url") or "")
+    match = re.search(r"/r/(rec[A-Za-z0-9]+)(?:/|$)", url)
+    if not match:
+        raise RuntimeError(f"no Airtable record id in {url}")
+    return match.group(1)
+
+
+def ebay_plain(text: str) -> str:
+    match = EBAY_P.search(text)
+    if not match:
+        raise RuntimeError("missing eBay prices section")
+    return unescape(re.sub(r"<[^>]+>", "", match.group(1))).strip()
+
+
+def direct_answer(text: str) -> tuple[str, str]:
+    """Return (sentence, basis). basis is 'asking', 'sold', or 'none'.
+
+    Dollar amounts are copied from the page's eBay paragraph. Asking prices
+    are never described as sales.
+    """
+    prod = product_node(text)
+    name = str(prod.get("name") or "").strip()
+    sku = str(prod.get("sku") or "").strip()
+    if not name or not sku:
+        raise RuntimeError("missing product name or item number")
+    para = ebay_plain(text)
+    asking = ASKING_RE.match(para)
+    if asking:
+        low, high, median = asking.group(1), asking.group(2), asking.group(4)
+        sentence = (
+            f"{name} #{sku} sells for about ${median}; "
+            f"current eBay asking prices run ${low}–${high}."
+        )
+        return sentence, "asking"
+    sold = SOLD_RE.match(para)
+    if sold:
+        low, high, median = sold.group(1), sold.group(2), sold.group(3)
+        sentence = (
+            f"{name} #{sku} is worth about ${median}; "
+            f"recent eBay sales ${low}–${high}."
+        )
+        return sentence, "sold"
+    if "$" in para or re.search(r"\bsold prices\b", para, re.I):
+        raise RuntimeError(f"unparsed price paragraph: {para[:200]}")
+    sentence = f"{name} #{sku} does not have a current eBay price listed in this guide."
+    return sentence, "none"
+
+
+def apply_direct_answer(text: str) -> str:
+    sentence, _basis = direct_answer(text)
+    text = LINE1_RE.sub("", text, count=1)
+    if 'class="line1"' in text:
+        raise RuntimeError("more than one lead paragraph")
+    block = f'\n  <p class="line1">{escape(sentence, quote=False)}</p>'
+    marker = "</h1>\n"
+    if marker not in text:
+        raise RuntimeError("missing </h1>")
+    text = text.replace(marker, "</h1>" + block + "\n", 1)
+    if not ANSWER_SLOT_RE.search(text):
+        raise RuntimeError("answer paragraph is not the first block under the h1")
+    desc = escape(sentence, quote=True)
+    text, n = META_DESC_RE.subn(
+        f'<meta name="description" content="{desc}">',
+        text,
+        count=1,
+    )
+    if n != 1:
+        raise RuntimeError("missing meta description")
+    return text
+
+
+def value_map_entry(text: str) -> dict:
+    prod = product_node(text)
+    canon = CANON_RE.search(text)
+    if not canon:
+        raise RuntimeError("missing canonical")
+    url = canon.group(1)
+    if not url.startswith(f"{GUIDE_ORIGIN}/values/") or not url.endswith(".html"):
+        raise RuntimeError(f"unexpected canonical {url}")
+    return {
+        "itemNumber": str(prod["sku"]).strip(),
+        "name": str(prod["name"]).strip(),
+        "url": url,
+        "recordId": record_id_from(prod),
+    }
+
+
+def write_value_index(entries: list[dict]) -> None:
+    entries = sorted(entries, key=lambda row: (row["name"].casefold(), row["itemNumber"]))
+    payload = {"pieces": entries}
+    rendered = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+    path = ROOT / "values" / "index.json"
+    if not path.is_file() or path.read_text(encoding="utf-8") != rendered:
+        path.write_text(rendered, encoding="utf-8")
 
 
 def upgrade_value(text: str) -> str:
@@ -183,8 +323,9 @@ def upgrade_retired(text: str) -> str:
 
 def transform(path: Path, text: str) -> str:
     rel = path.relative_to(ROOT).as_posix()
-    if rel.startswith("values/") and path.name != "index.html":
+    if is_value_piece(path):
         text = upgrade_value(text)
+        text = apply_direct_answer(text)
     elif rel.startswith("checklists/") and path.name != "index.html":
         text = upgrade_checklist(text)
     elif path.name == "retired-2026.html":
@@ -195,18 +336,45 @@ def transform(path: Path, text: str) -> str:
 def main() -> None:
     pages = sorted(ROOT.rglob("*.html"))
     changed = 0
+    entries: list[dict] = []
+    bases = {"asking": 0, "sold": 0, "none": 0}
     for path in pages:
         if path.name == "googlea706a827e6ffab04.html":
             continue
         original = path.read_text(encoding="utf-8")
         try:
             updated = transform(path, original)
+            if is_value_piece(path):
+                if updated.count("customid=svf-values") != original.count("customid=svf-values"):
+                    raise RuntimeError("eBay customid=svf-values count changed")
+                if updated.count(GA_ID) < original.count(GA_ID) or GA_ID not in updated:
+                    raise RuntimeError("GA4 tag missing after upgrade")
+                if 'class="hero-cta"' not in updated:
+                    raise RuntimeError("above-the-fold eBay CTA missing")
+                _sentence, basis = direct_answer(updated)
+                bases[basis] += 1
+                entries.append(value_map_entry(updated))
         except RuntimeError as exc:
             raise SystemExit(f"{path.relative_to(ROOT)}: {exc}") from exc
         if updated != original:
             path.write_text(updated, encoding="utf-8")
             changed += 1
-    print(f"updated {changed} html files")
+    if len(entries) != 304:
+        raise SystemExit(f"expected 304 value pages, mapped {len(entries)}")
+    urls = [row["url"] for row in entries]
+    if len(set(urls)) != 304 or len({row["recordId"] for row in entries}) != 304:
+        raise SystemExit("value map urls or record ids are not unique")
+    sitemap = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
+    missing = [url for url in urls if url not in sitemap]
+    hub = f"{GUIDE_ORIGIN}/values/"
+    if missing or f"<loc>{hub}</loc>" not in sitemap:
+        raise SystemExit(f"sitemap is missing {len(missing)} value pages or the values hub")
+    write_value_index(entries)
+    print(
+        f"updated {changed} html files; "
+        f"values/index.json has {len(entries)} pieces "
+        f"({bases['asking']} asking, {bases['sold']} sold, {bases['none']} no price)"
+    )
 
 
 if __name__ == "__main__":
