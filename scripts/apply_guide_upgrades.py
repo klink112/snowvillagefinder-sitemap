@@ -167,8 +167,8 @@ def direct_answer(text: str) -> tuple[str, str]:
     if asking:
         low, high, median = asking.group(1), asking.group(2), asking.group(4)
         sentence = (
-            f"{name} #{sku} sells for about ${median}; "
-            f"current eBay asking prices run ${low}–${high}."
+            f"{name} #{sku} is worth about ${median} based on the median eBay asking price; "
+            f"current listings run ${low}–${high}."
         )
         return sentence, "asking"
     sold = SOLD_RE.match(para)
