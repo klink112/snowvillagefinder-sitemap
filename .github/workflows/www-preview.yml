@@ -1,0 +1,25 @@
+name: www preview build
+
+on:
+  pull_request:
+    paths:
+      - "www/**"
+      - ".github/workflows/www-preview.yml"
+  push:
+    branches:
+      - cursor/www-static-preview-9f37
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build noindex preview
+        run: python3 www/build.py
+      - name: Confirm noindex and a known piece URL
+        run: |
+          grep -q 'noindex, nofollow' www/dist/index.html
+          grep -q 'Disallow: /' www/dist/robots.txt
+          test -f www/dist/piece-details/doctor-s-house-51438/r/rec7RJsAL5ubJv88I/index.html
+          grep -q 'sponsored nofollow noopener' www/dist/piece-details/doctor-s-house-51438/r/rec7RJsAL5ubJv88I/index.html
+          grep -q 'Gaps (in the live sitemap, no generated page): 0' www/PARITY.md

@@ -1,0 +1,389 @@
+{
+  "lineGroups": [
+    {
+      "key": "heritage",
+      "label": "Heritage lines",
+      "items": [
+        {
+          "name": "Snow Village",
+          "href": "/pieces",
+          "years": "1976\u20132026",
+          "img": "https://i.ebayimg.com/images/g/bTsAAeSwqlBqmPcy/s-l1600.jpg",
+          "alt": "Town Hall"
+        },
+        {
+          "name": "Christmas in the City",
+          "href": "/christmas-in-the-city",
+          "years": "1986\u20132026",
+          "img": "https://i.ebayimg.com/images/g/X8QAAeSwqQlqJuC-/s-l1600.jpg",
+          "alt": "Model Railroad Shop"
+        },
+        {
+          "name": "Dickens' Village",
+          "href": "/dickens-village",
+          "years": "1984\u20132026",
+          "img": "https://i.ebayimg.com/images/g/AOEAAeSwPAZqaS3M/s-l1600.jpg",
+          "alt": "Fleet & Strand Chophouse"
+        },
+        {
+          "name": "North Pole Series",
+          "href": "/north-pole-series",
+          "years": "1990\u20132026",
+          "img": "https://i.ebayimg.com/images/g/VlsAAeSw2MxqY~ZG/s-l1600.jpg",
+          "alt": "Wrapping Paper Factory"
+        },
+        {
+          "name": "New England Village",
+          "href": "/new-england-village",
+          "years": "1986\u20132020",
+          "img": "https://i.ebayimg.com/images/g/kcYAAeSwrhNoZq92/s-l1600.jpg",
+          "alt": "White Rose Mill"
+        },
+        {
+          "name": "Little Town of Bethlehem",
+          "href": "/little-town-of-bethlehem",
+          "years": "1987\u20132019",
+          "img": "https://i.ebayimg.com/images/g/0RYAAeSwGYZpcJvY/s-l1600.jpg",
+          "alt": "The Inn At Bethlehem Set of 5"
+        },
+        {
+          "name": "Alpine Village",
+          "href": "/alpine-village",
+          "years": "1986\u20132021",
+          "img": "https://i.ebayimg.com/images/g/xD4AAeSw-8pqFGBL/s-l1600.jpg",
+          "alt": "Holy Ghost Church"
+        }
+      ]
+    },
+    {
+      "key": "seasonal",
+      "label": "Seasonal",
+      "items": [
+        {
+          "name": "Snow Village Halloween",
+          "href": "/snow-village-halloween",
+          "years": "1998\u20132026",
+          "img": "https://i.ebayimg.com/images/g/b0QAAeSwvqxq0P15/s-l1600.jpg",
+          "alt": "Haunted Mansion"
+        },
+        {
+          "name": "Department 56 50th Anniversary",
+          "href": "/department-56-50th-anniversary",
+          "years": "2026",
+          "img": "https://i.ebayimg.com/images/g/78AAAeSwEQRqIffp/s-l1600.jpg",
+          "alt": "Chapel Of Abundant Grace"
+        }
+      ]
+    },
+    {
+      "key": "licensed",
+      "label": "Licensed",
+      "items": [
+        {
+          "name": "Harry Potter Village",
+          "href": "/harry-potter",
+          "years": "2000\u20132026",
+          "img": "https://i.ebayimg.com/images/g/EzoAAeSwLUBor8k-/s-l1600.jpg",
+          "alt": "Malfoy Manor"
+        },
+        {
+          "name": "Grinch Village",
+          "href": "/grinch-village-series",
+          "years": "2000\u20132026",
+          "img": "https://i.ebayimg.com/images/g/aqkAAOSwmBtmmaLR/s-l1600.jpg",
+          "alt": "Grinch's Santy Suit Shoppe"
+        },
+        {
+          "name": "Disney Parks Village",
+          "href": "/disney-parks-village-series",
+          "years": "2009\u20132026",
+          "img": "https://i.ebayimg.com/images/g/SHsAAeSwxXhp7rjW/s-l1600.jpg",
+          "alt": "Mickey's Christmas Castle"
+        },
+        {
+          "name": "Peanuts Village",
+          "href": "/peanuts-village-series",
+          "years": "2003\u20132026",
+          "img": "https://i.ebayimg.com/images/g/OgQAAeSw3Hxp114P/s-l1600.jpg",
+          "alt": "The Blue House on James Street"
+        },
+        {
+          "name": "A Christmas Story Village",
+          "href": "/a-christmas-story-series",
+          "years": "2005\u20132026",
+          "img": "https://i.ebayimg.com/images/g/33kAAeSw0DZqlyjA/s-l1600.jpg",
+          "alt": "Ralphie's House"
+        },
+        {
+          "name": "The Nightmare Before Christmas Village",
+          "href": "/the-nightmare-before-christmas-village",
+          "years": "2017\u20132026",
+          "img": "https://i.ebayimg.com/images/g/e5MAAeSwMHhoImz~/s-l1600.jpg",
+          "alt": "Harlequin House"
+        },
+        {
+          "name": "Simpsons Village",
+          "href": "/simpsons-village",
+          "years": "2013\u20132014",
+          "img": "https://i.ebayimg.com/images/g/ojsAAeSwEANpZ8hR/s-l1600.jpg",
+          "alt": "Kwik-E-Mart"
+        },
+        {
+          "name": "Margaritaville Village",
+          "href": "/margaritaville-village",
+          "years": "2017\u20132019",
+          "img": "https://i.ebayimg.com/images/g/92QAAeSw2rZqhwZ4/s-l1600.jpg",
+          "alt": "Margaritaville Paradise Grill"
+        },
+        {
+          "name": "Jim Shore Heartwood Creek Village",
+          "href": "/jim-shore-heartwood-creek",
+          "years": "2011\u20132012",
+          "img": "https://i.ebayimg.com/images/g/LkIAAeSw0F5qFIdm/s-l1600.jpg",
+          "alt": "Heartland Church"
+        },
+        {
+          "name": "Hot Properties",
+          "href": "/hot-properties",
+          "years": "2002\u20132026",
+          "img": "https://i.ebayimg.com/images/g/RWoAAeSwfmBqrb4O/s-l1600.jpg",
+          "alt": "Themyscira"
+        }
+      ]
+    },
+    {
+      "key": "retired",
+      "label": "Retired and other lines",
+      "items": [
+        {
+          "name": "Seasons Bay",
+          "href": "/seasons-bay-series",
+          "years": "1998\u20132002",
+          "img": "https://i.ebayimg.com/images/g/W5kAAeSwN7lq3nG7/s-l1600.jpg",
+          "alt": "Seaside Inn"
+        },
+        {
+          "name": "Story Book Village",
+          "href": "/story-book-village-series",
+          "years": "1996\u20132003",
+          "img": "https://i.ebayimg.com/images/g/uAgAAeSwwetqoKui/s-l1600.jpg",
+          "alt": "Rudolph's Red-Nosed Lighthouse Set of 4"
+        },
+        {
+          "name": "Williamsburg Village",
+          "href": "/williamsburg-village-series",
+          "years": "2010\u20132016",
+          "img": "https://i.ebayimg.com/images/g/cZQAAeSwEYZqHKno/s-l1600.jpg",
+          "alt": "Governor's Palace"
+        },
+        {
+          "name": "Winters Frost",
+          "href": "/winters-frost-series",
+          "years": "2008\u20132017",
+          "img": "https://i.ebayimg.com/images/g/rikAAeSwK8dqyuLv/s-l1600.jpg",
+          "alt": "Holy Night Church"
+        },
+        {
+          "name": "Village Accessories",
+          "href": "/village-accessories",
+          "years": "1977\u20132026",
+          "img": "https://i.ebayimg.com/images/g/YTQAAeSwophqQwKQ/s-l1600.jpg",
+          "alt": "Barrels of Fun"
+        },
+        {
+          "name": "Snowbabies",
+          "href": "/snowbabies",
+          "years": "1986\u20132026",
+          "img": "https://i.ebayimg.com/images/g/h34AAeSw6g5pMQl4/s-l1600.jpg",
+          "alt": "Beneath The Christmas Star"
+        },
+        {
+          "name": "Dealer Exclusives",
+          "href": "/dealer-exclusives",
+          "years": "1987\u20132013",
+          "img": "https://i.ebayimg.com/images/g/hQIAAeSwp7tqxmEj/s-l1600.jpg",
+          "alt": "Grace Chapel"
+        },
+        {
+          "name": "Simple Traditions",
+          "href": "/simple-traditions",
+          "years": "2002\u20132004",
+          "img": "https://i.ebayimg.com/images/g/hKQAAOSw~QpnYhCP/s-l1600.jpg",
+          "alt": "Holly Lane Chapel"
+        },
+        {
+          "name": "Winter Silhouette",
+          "href": "/winter-silhouette",
+          "years": "",
+          "img": "https://i.ebayimg.com/images/g/lG8AAeSwAetqqDDM/s-l1600.jpg",
+          "alt": "A Visit with Santa"
+        },
+        {
+          "name": "Snowbunnies",
+          "href": "/snowbunnies",
+          "years": "1990\u20132012",
+          "img": "https://i.ebayimg.com/images/g/GyEAAeSwAxBp6TfD/s-l1600.jpg",
+          "alt": "Cuddle Bunny"
+        }
+      ]
+    }
+  ],
+  "snowVillage": [
+    {
+      "name": "Christmas Vacation",
+      "href": "/snow-village-christmas-vacation",
+      "years": "2013\u20132026",
+      "img": "https://i.ebayimg.com/images/g/KUEAAeSwh9BqrWFP/s-l1600.jpg",
+      "alt": "Premiere At The Plaza"
+    },
+    {
+      "name": "Christmas Lane",
+      "href": "/snow-village-christmas-lane",
+      "years": "2000\u20132026",
+      "img": "https://i.ebayimg.com/images/g/f3EAAOSwhB5mymIA/s-l1600.jpg",
+      "alt": "1056 Christmas Lane"
+    },
+    {
+      "name": "Harley-Davidson",
+      "href": "/snow-village-harley-davidson",
+      "years": "1996\u20132015",
+      "img": "https://i.ebayimg.com/images/g/E64AAeSwvlZpzV5Y/s-l1600.jpg",
+      "alt": "Harley Big Tin Drive-In"
+    },
+    {
+      "name": "Santa Comes To Town",
+      "href": "/snow-village-santa-comes-to-town",
+      "years": "1994\u20132026",
+      "img": "https://i.ebayimg.com/images/g/-k0AAeSwyndppw2n/s-l1600.jpg",
+      "alt": "Santa Comes To Town, 2025"
+    },
+    {
+      "name": "Classic Cars",
+      "href": "/snow-village-classic-cars",
+      "years": "1993\u20132009",
+      "img": "https://i.ebayimg.com/images/g/~X0AAeSw5B5qmJsF/s-l1600.jpg",
+      "alt": "Out For A Drive (3 asstd.)"
+    },
+    {
+      "name": "American Architecture Series",
+      "href": "/snow-village-american-architecture",
+      "years": "1990\u20132019",
+      "img": "https://i.ebayimg.com/images/g/yDkAAOSwzJtoOJB1/s-l1600.jpg",
+      "alt": "Queen Anne Revival B&B"
+    },
+    {
+      "name": "Summertime",
+      "href": "/snow-village-summertime",
+      "years": "1998\u20132011",
+      "img": "https://i.ebayimg.com/images/g/OmMAAeSwS~JqUT6G/s-l1600.jpg",
+      "alt": "Moondoggie's Board Shop"
+    },
+    {
+      "name": "Coca-Cola",
+      "href": "/snow-village-coca-cola",
+      "years": "1994\u20132015",
+      "img": "https://i.ebayimg.com/images/g/X-YAAeSwKK1qpGMf/s-l1600.jpg",
+      "alt": "Coca-Cola Corner Fountain"
+    },
+    {
+      "name": "Chow Town",
+      "href": "/snow-village-chow-town",
+      "years": "2014\u20132017",
+      "img": "https://i.ebayimg.com/images/g/d~wAAeSwn~xqeOi8/s-l1600.jpg",
+      "alt": "Panda Palace"
+    },
+    {
+      "name": "Graceland",
+      "href": "/snow-village-graceland",
+      "years": "2000\u20132025",
+      "img": "https://i.ebayimg.com/images/g/MN4AAeSwUnVozIwe/s-l1600.jpg",
+      "alt": "Graceland Stables"
+    },
+    {
+      "name": "Buck's County",
+      "href": "/snow-village-bucks-county",
+      "years": "2000\u20132001",
+      "img": "https://i.ebayimg.com/images/g/ktQAAeSwNLtqyV3x/s-l1600.jpg",
+      "alt": "Country Quilts And Pies"
+    },
+    {
+      "name": "Farmer's Market",
+      "href": "/snow-village-farmers-market",
+      "years": "2012\u20132016",
+      "img": "https://i.ebayimg.com/images/g/VvIAAeSw6fpqy9BZ/s-l1600.jpg",
+      "alt": "Kitty's Knittens"
+    },
+    {
+      "name": "Fish Shacks",
+      "href": "/snow-village-christmas-on-the-lake-fish-shacks",
+      "years": "1990\u20132022",
+      "img": "https://i.ebayimg.com/images/g/WJsAAeSwZjZpE5nQ/s-l1600.jpg",
+      "alt": "The Proud Angler"
+    },
+    {
+      "name": "Easter",
+      "href": "/snow-village-easter",
+      "years": "2001\u20132019",
+      "img": "https://i.ebayimg.com/images/g/6j8AAeSwxFVqgvbu/s-l1600.jpg",
+      "alt": "Easter Bunny Gazebo"
+    },
+    {
+      "name": "Christmas Court",
+      "href": "/snow-village-christmas-court",
+      "years": "2003\u20132022",
+      "img": "https://i.ebayimg.com/images/g/fHQAAOSwaStlYAYL/s-l1600.jpg",
+      "alt": "Lot 60, Christmas Court"
+    },
+    {
+      "name": "Churches",
+      "href": "/snow-village-churches",
+      "years": "1976\u20132026",
+      "img": "https://i.ebayimg.com/images/g/WZ0AAeSwOApqxapw/s-l1600.jpg",
+      "alt": "Steepled Church"
+    },
+    {
+      "name": "Limited Editions",
+      "href": "/snow-village-limited-editions",
+      "years": "1997\u20132020",
+      "img": "https://i.ebayimg.com/images/g/QlkAAeSweUpqCdGh/s-l1600.jpg",
+      "alt": "Building Christmas Cheer"
+    },
+    {
+      "name": "Current Pieces",
+      "href": "/snow-village-current",
+      "years": "2002\u20132026",
+      "img": "https://i.ebayimg.com/images/g/ycoAAOSw0NhoR69r/s-l1600.jpg",
+      "alt": "Enduring Willow Senior Center"
+    }
+  ],
+  "halloween": [
+    {
+      "name": "All Halloween Pieces",
+      "href": "/snow-village-halloween",
+      "years": "1998\u20132026",
+      "img": "https://i.ebayimg.com/images/g/IdQAAOSwD5doFVPv/s-l1600.jpg",
+      "alt": "Fly By Night Diner"
+    },
+    {
+      "name": "Haunted Rails",
+      "href": "/snow-village-halloween-haunted-rails",
+      "years": "2004\u20132023",
+      "img": "https://i.ebayimg.com/images/g/8QoAAOSwAxdoL26g/s-l1600.jpg",
+      "alt": "The Silver Bullet (25th anniversary piece)"
+    },
+    {
+      "name": "Trick or Treat Lane",
+      "href": "/snow-village-halloween-trick-or-treat-lane",
+      "years": "2003\u20132026",
+      "img": "https://i.ebayimg.com/images/g/jp0AAeSwuPNqNDHJ/s-l1600.jpg",
+      "alt": "The Mad Scientist's Place (Trick-or-Treat Lane)"
+    },
+    {
+      "name": "Witch Hollow",
+      "href": "/snow-village-halloween-witch-hollow",
+      "years": "2010\u20132026",
+      "img": "https://i.ebayimg.com/images/g/lDAAAeSwD-5ppUPl/s-l1600.jpg",
+      "alt": "Witch Hollow Water Tower"
+    }
+  ]
+}
