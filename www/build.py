@@ -1166,6 +1166,7 @@ def main() -> None:
     DIST.mkdir(parents=True)
     (DIST / "assets").mkdir()
     shutil.copy(STATIC / "favicon.ico", DIST / "favicon.ico")
+    shutil.copy(ROOT / "vercel.json", DIST / "vercel.json")
     shutil.copy(STATIC / "logo.png", DIST / "assets" / "logo.png")
     shutil.copy(STATIC / "photo-coming-soon-1x1.png", DIST / "assets" / "photo-coming-soon-1x1.png")
     shutil.copy(STATIC / "photo-coming-soon-16x9.png", DIST / "assets" / "photo-coming-soon-16x9.png")
