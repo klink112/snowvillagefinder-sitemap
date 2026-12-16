@@ -8,7 +8,10 @@ section-specific EPN customids are preserved.
 
 On each /values/ piece page it also writes a plain answer as the first
 paragraph under the H1, using only prices already in that page, and
-regenerates values/index.json for the Softr "See value" link.
+regenerates values/index.json for the Softr "See value" link. It rebuilds
+values/index.html from those same pages: a searchable list (name or item
+number), sort, and village-line filters. eBay figures on the hub stay
+labeled as current asking prices.
 
 Idempotent: safe to run on pages that already have the upgrades.
 """
@@ -18,9 +21,12 @@ from __future__ import annotations
 import json
 import re
 import sys
+from collections import Counter
 from html import escape, unescape
 from pathlib import Path
 from urllib.parse import quote_plus
+
+from values_index import parse_hub_piece, write_values_hub
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -337,6 +343,7 @@ def main() -> None:
     pages = sorted(ROOT.rglob("*.html"))
     changed = 0
     entries: list[dict] = []
+    hub_pieces: list[dict] = []
     bases = {"asking": 0, "sold": 0, "none": 0}
     for path in pages:
         if path.name == "googlea706a827e6ffab04.html":
@@ -354,6 +361,7 @@ def main() -> None:
                 _sentence, basis = direct_answer(updated)
                 bases[basis] += 1
                 entries.append(value_map_entry(updated))
+                hub_pieces.append(parse_hub_piece(updated))
         except RuntimeError as exc:
             raise SystemExit(f"{path.relative_to(ROOT)}: {exc}") from exc
         if updated != original:
@@ -369,11 +377,19 @@ def main() -> None:
     hub = f"{GUIDE_ORIGIN}/values/"
     if missing or f"<loc>{hub}</loc>" not in sitemap:
         raise SystemExit(f"sitemap is missing {len(missing)} value pages or the values hub")
+    if {piece["canonical"] for piece in hub_pieces} != set(urls):
+        raise SystemExit("values hub urls do not match index.json")
     write_value_index(entries)
+    try:
+        if write_values_hub(hub_pieces):
+            changed += 1
+    except RuntimeError as exc:
+        raise SystemExit(f"values/index.html: {exc}") from exc
     print(
         f"updated {changed} html files; "
         f"values/index.json has {len(entries)} pieces "
-        f"({bases['asking']} asking, {bases['sold']} sold, {bases['none']} no price)"
+        f"({bases['asking']} asking, {bases['sold']} sold, {bases['none']} no price); "
+        f"values/index.html lists {len(hub_pieces)} pieces"
     )
 
 
