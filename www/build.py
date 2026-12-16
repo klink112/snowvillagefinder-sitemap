@@ -287,12 +287,28 @@ def canonical(path: str) -> str:
     return WWW + "/" if path == "/" else WWW + path
 
 
+def current_attr(path: str, href: str) -> str:
+    if href == "/":
+        on = path == "/"
+    elif href == "/retired":
+        on = path == "/retired" or path.startswith("/retired-")
+    elif href == "/a-z-index-a-f":
+        on = path.startswith("/a-z-index-")
+    elif href == "/precious-moments":
+        on = path.startswith("/precious-moments")
+    else:
+        on = path == href
+    return ' aria-current="page"' if on else ""
+
+
 def shell(title: str, description: str, path: str, body: str, json_ld: list | None = None) -> str:
     ld = ""
     if json_ld:
         payload = json.dumps(json_ld, ensure_ascii=False).replace("<", "\\u003c")
         ld = f'<script type="application/ld+json">{payload}</script>'
     desc = re.sub(r"\s+", " ", description).strip()
+    def link(href: str, label: str) -> str:
+        return f'<a href="{href}"{current_attr(path, href)}>{label}</a>'
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -305,8 +321,16 @@ def shell(title: str, description: str, path: str, body: str, json_ld: list | No
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Shrikhand&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Playfair+Display:wght@600;700&amp;family=Shrikhand&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/site.css">
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-T9VVFYNX2K"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){{dataLayer.push(arguments);}}
+  gtag('js', new Date());
+  gtag('config', 'G-T9VVFYNX2K', {{ 'anonymize_ip': true }});
+</script>
 {ld}
 </head>
 <body>
@@ -314,16 +338,38 @@ def shell(title: str, description: str, path: str, body: str, json_ld: list | No
 <header class="site-header">
   <a class="logo" href="/"><img src="/assets/logo.png" alt="Snow Village Finder"></a>
   <nav class="nav" aria-label="Primary">
-    <a href="/pieces">Pieces</a>
-    <a href="/collections">Collections</a>
-    <a href="/retired">Retirements</a>
-    <a href="/snow-village-value-guide">Value Guide</a>
-    <a href="/precious-moments">Precious Moments</a>
-    <a href="/search">Search</a>
+    {link("/", "Home")}
+    {link("/search", "Search")}
+    {link("/collections", "Series")}
+    <details class="menu">
+      <summary{current_attr(path, "/precious-moments")}>Precious Moments</summary>
+      <div class="menu-panel">
+        <a href="/precious-moments">Catalog</a>
+        <a href="/precious-moments-annual-marks">Annual Marks</a>
+        <a href="/precious-moments-retired">Retired</a>
+        <a href="/precious-moments-worth">Worth</a>
+        <a href="/precious-moments-series">Series</a>
+      </div>
+    </details>
+    {link("/retired", "Retirements")}
+    {link("/a-z-index-a-f", "A–Z Index")}
+    <details class="menu more">
+      <summary aria-label="More">···</summary>
+      <div class="menu-panel">
+        <a href="/snow-village-value-guide">Value Guide</a>
+        <a href="/rarest-snow-village-pieces">Rare Finds</a>
+        <a href="/snow-village-halloween">Halloween</a>
+        <a href="/about">About</a>
+        <a href="/faq">FAQ</a>
+        <a href="/pieces">All pieces</a>
+      </div>
+    </details>
   </nav>
 </header>
 {body}
 <footer class="site-footer">
+  <a class="logo" href="/"><img src="/assets/logo.png" alt="Snow Village Finder"></a>
+  <p class="tagline">A free catalog for Department 56 village collectors.</p>
   <nav aria-label="Footer">
     <a href="/about">About</a>
     <a href="/faq">FAQ</a>
@@ -334,6 +380,23 @@ def shell(title: str, description: str, path: str, body: str, json_ld: list | No
   </nav>
   <p>© 2026 Snow Village Finder. Snow Village Finder is an independent collector site and is not affiliated with Department 56 or Enesco. As an eBay Partner, we may earn a commission from qualifying purchases.</p>
 </footer>
+<nav class="tabbar" aria-label="Mobile">
+  <a href="/"{current_attr(path, "/")}><span class="ico" aria-hidden="true">⌂</span>Home</a>
+  <a href="/search"{current_attr(path, "/search")}><span class="ico" aria-hidden="true">⌕</span>Search</a>
+  <a href="/collections"{current_attr(path, "/collections")}><span class="ico" aria-hidden="true">▦</span>Series</a>
+  <details class="tab-more">
+    <summary><span class="ico" aria-hidden="true">···</span>More</summary>
+    <div class="tab-panel">
+      <a href="/retired">Retirements</a>
+      <a href="/a-z-index-a-f">A–Z Index</a>
+      <a href="/precious-moments">Precious Moments</a>
+      <a href="/snow-village-value-guide">Value Guide</a>
+      <a href="/rarest-snow-village-pieces">Rare Finds</a>
+      <a href="/about">About</a>
+      <a href="/faq">FAQ</a>
+    </div>
+  </details>
+</nav>
 </body>
 </html>
 """
@@ -342,6 +405,22 @@ def shell(title: str, description: str, path: str, body: str, json_ld: list | No
 def layout(title, description, path, inner, json_ld=None) -> str:
     body = f'<main>\n{inner}\n</main>'
     return shell(title, description, path, body, json_ld)
+
+
+def page_banner(title: str, lede: str = "", crumb: str = "", extra: str = "") -> str:
+    crumb_html = (
+        f'<p class="crumbbar"><a href="/">Home</a> <span>›</span> {crumb or e(title)}</p>'
+    )
+    lede_html = f"<p>{e(lede)}</p>" if lede else ""
+    return f"""<div class="banner-wrap">
+{crumb_html}
+<section class="banner">
+  <h1>{e(title)}</h1>
+  <div class="rule" aria-hidden="true"><span></span><i>❄</i><span></span></div>
+  {lede_html}
+  {extra}
+</section>
+</div>"""
 
 
 def asking_sentence(piece: dict) -> str:
@@ -384,7 +463,7 @@ def meta_description(piece: dict) -> str:
     return sentence[:177].rsplit(" ", 1)[0] + "…"
 
 
-def ebay_buttons(piece: dict) -> str:
+def ebay_urls(piece: dict) -> tuple[str, str]:
     customid = "pmf" if piece["kind"] == "pm" else "svf"
     query = piece["sku"] or piece["name"]
     if piece["kind"] == "sv" and piece.get("sku"):
@@ -393,11 +472,21 @@ def ebay_buttons(piece: dict) -> str:
         query = f"Precious Moments {piece['sku']}"
     ask = affiliate(piece.get("ebayLink"), epn_search(query, customid))
     sold = affiliate(piece.get("ebaySoldLink"), epn_sold(query, customid))
+    return ask, sold
+
+
+def ebay_buttons(piece: dict) -> str:
+    ask, sold = ebay_urls(piece)
+    worth = ""
+    if piece.get("valueGuide"):
+        worth = (
+            f'<a class="text-link" href="{href_attr(piece["valueGuide"])}">Value guide</a>'
+        )
     return (
-        f'<p class="actions"><a class="btn" href="{href_attr(ask)}" {REL} target="_blank">'
+        f'<p class="actions"><a class="pill" href="{href_attr(ask)}" {REL} target="_blank">'
         "Check current eBay prices</a>"
-        f'<a class="btn alt" href="{href_attr(sold)}" {REL} target="_blank">'
-        "See completed eBay listings</a></p>"
+        f'<a class="pill ghost" href="{href_attr(sold)}" {REL} target="_blank">'
+        "See completed eBay listings</a>{worth}</p>"
     )
 
 
@@ -467,94 +556,128 @@ def product_ld(piece: dict) -> list:
     return [node, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": crumbs}]
 
 
+def spec_row(label: str, value: str) -> str:
+    if not value:
+        return ""
+    return f"<div><dt>{e(label)}</dt><dd>{value}</dd></div>"
+
+
 def render_piece(piece: dict, guide_by_id: dict) -> str:
     sku = piece.get("sku") or ""
     title = piece.get("seoTitle") or f"{piece['name']} {sku}".strip()
-    facts = []
-    rows = [
-        ("Item number", sku),
-        ("Line", piece.get("lineLabel") or piece.get("series")),
-        ("Type", piece.get("pieceType")),
-        ("Sub-series", piece.get("subseries")),
-        ("Introduced", piece.get("yearIntro")),
-        ("Retired", piece.get("yearRetired")),
-        ("Made", piece.get("made")),
-        ("Status", piece.get("statusChip") or piece.get("status")),
-        ("Original retail", f"${piece['retail']}" if piece.get("retail") else ""),
-        ("Annual mark", piece.get("annualMark")),
-    ]
-    for label, value in rows:
-        if value:
-            facts.append(f"<li><strong>{e(label)}:</strong> {e(value)}</li>")
-    median = money(piece.get("median"))
-    span = money_range(piece.get("low"), piece.get("high"))
-    stats = []
-    if median:
-        stats.append(f"<li><strong>Median asking price:</strong> {e(median)}</li>")
-    if span:
-        stats.append(f"<li><strong>Asking range:</strong> {e(span)}</li>")
-    if piece.get("listings") not in (None, ""):
-        stats.append(f"<li><strong>Active listings in the last refresh:</strong> {e(int(piece['listings']))}</li>")
-    checked = fmt_date(piece.get("marketUpdated"))
-    if checked:
-        stats.append(f"<li><strong>Asking prices checked:</strong> {e(checked)}</li>")
+    if not piece.get("valueGuide"):
+        piece["valueGuide"] = guide_by_id.get(piece["id"], "")
     line = piece.get("linePage") or "/pieces"
     crumb = (
-        f'<p class="crumb"><a href="/">Home</a> · <a href="{e(line)}">{e(piece.get("crumb") or "Catalog")}</a>'
-        f" · {e(piece['name'])}</p>"
+        f'<a href="/">Home</a> <span>›</span> <a href="{e(line)}">{e(piece.get("crumb") or "Catalog")}</a>'
+        f" <span>›</span> {e(piece['name'])}"
     )
+    line_chip = ""
+    if piece.get("lineLabel") or piece.get("series"):
+        line_chip = f'<a class="tag gold" href="{e(line)}">{e(piece.get("lineLabel") or piece.get("series"))}</a>'
+    status = piece.get("statusChip") or piece.get("status") or ""
+    status_chip = f'<span class="tag navy">{e(status)}</span>' if status else ""
+    median = money(piece.get("median"))
+    span = money_range(piece.get("low"), piece.get("high"))
+    checked = fmt_date(piece.get("marketUpdated"))
+    listings = ""
+    if piece.get("listings") not in (None, ""):
+        listings = str(int(piece["listings"]))
     series = ""
     if piece.get("seriesPage") and piece.get("seriesPageLabel"):
-        series = (
-            f'<p><a href="{e(piece["seriesPage"])}">{e(piece["seriesPageLabel"])}</a></p>'
-        )
-    desc = f"<p>{e(piece['description'])}</p>" if piece.get("description") else ""
+        series = f'<a href="{e(piece["seriesPage"])}">{e(piece["seriesPageLabel"])}</a>'
     official = ""
     if piece.get("officialUrl"):
-        official = f'<p><a href="{href_attr(piece["officialUrl"])}">Official product page</a></p>'
+        official = f'<a href="{href_attr(piece["officialUrl"])}">Official product page</a>'
+    desc = piece.get("description") or ""
+    specs = "".join([
+        spec_row("Item #", e(sku)),
+        spec_row("Notes", e(desc) if desc and len(desc) < 280 else ""),
+        spec_row("Listed on eBay now", e(listings)),
+        spec_row("Line", series or e(piece.get("lineLabel") or piece.get("series") or "")),
+        spec_row("Type", e(piece.get("pieceType") or "")),
+        spec_row("Sub-series", e(piece.get("subseries") or "")),
+        spec_row("Introduced", e(piece.get("yearIntro") or "")),
+        spec_row("Retired", e(piece.get("yearRetired") or "")),
+        spec_row("Made", e(piece.get("made") or "")),
+        spec_row("Original retail", e(f"${piece['retail']}") if piece.get("retail") else ""),
+        spec_row("Median eBay asking price", e(median or "")),
+        spec_row("Asking range", e(span or "")),
+        spec_row("Asking prices checked", e(checked or "")),
+        spec_row("Annual mark", e(piece.get("annualMark") or "")),
+        spec_row("Official page", official),
+    ])
+    photo_note = ""
+    if piece.get("photo"):
+        cap = piece.get("photoCaption") or "Photo: eBay listing"
+        photo_note = e(cap)
     inner = f"""
-{crumb}
-<h1>{e(piece['name'])}{(' ' + e(sku)) if sku else ''}</h1>
-<p class="line1">{e(asking_sentence(piece))}</p>
-{ebay_buttons(piece)}
-{photo_block(piece)}
-<h2>About this piece</h2>
-{desc}
-<ul class="facts">{''.join(facts)}</ul>
-{series}
-{official}
-<h2>eBay asking prices</h2>
-<p>{e(asking_sentence(piece))}</p>
-<ul class="facts">{''.join(stats)}</ul>
-{ebay_buttons(piece)}
-{guide_link(piece, guide_by_id)}
-<p class="note">Years, item number, and original retail come from the Snow Village Finder catalog. eBay figures are asking prices from active listings, excluding shipping. They are not sold prices. eBay links may earn a commission.</p>
+<p class="crumbbar">{crumb}</p>
+<div class="wrap piece">
+  <div class="photo-card">{photo_block(piece)}</div>
+  <h1 class="piece-title">{e(piece['name'])}</h1>
+  <p class="lede">{e(asking_sentence(piece))}</p>
+  {ebay_buttons(piece)}
+  <p class="tags">{line_chip}{status_chip}</p>
+  <p class="meta-line">{e(f"Item #{sku}") if sku else ""}{(" · " + e(f"Introduced {piece['yearIntro']}")) if piece.get("yearIntro") else ""}{(" · " + photo_note) if photo_note else ""}</p>
+  <dl class="specs">{specs}</dl>
+  {guide_link(piece, guide_by_id)}
+  <p class="note">Years, item number, and original retail come from the Snow Village Finder catalog. eBay figures are asking prices from active listings, excluding shipping. They are not sold prices. eBay links may earn a commission.</p>
+  <p class="keep">Keep exploring: <a href="/pieces">All pieces</a> · <a href="/snow-village-retirements">Retirements</a> · <a href="/rarest-snow-village-pieces">Rare Finds</a></p>
+</div>
 """
     return layout(title, meta_description(piece), piece["path"], inner, product_ld(piece))
 
 
-def row(piece: dict) -> str:
-    sku = f" <span class='sku'>#{e(piece['sku'])}</span>" if piece.get("sku") else ""
-    years = piece.get("made") or "–".join(x for x in (piece.get("yearIntro"), piece.get("yearRetired")) if x)
-    year = f" <span class='years'>{e(years)}</span>" if years else ""
-    status = f" <span class='chip'>{e(piece.get('statusChip') or piece.get('status'))}</span>" if piece.get("status") or piece.get("statusChip") else ""
-    price = ""
+def piece_card(piece: dict) -> str:
+    alt = piece.get("alt") or piece["name"]
+    src = piece["photo"] if piece.get("photo") else "/assets/photo-coming-soon-1x1.png"
+    status = piece.get("statusChip") or piece.get("status") or ""
+    status_html = f'<span class="tag navy">{e(status)}</span>' if status else ""
+    lines = []
+    if piece.get("sku"):
+        lines.append(f"Item #{e(piece['sku'])}")
+    if piece.get("yearIntro"):
+        lines.append(f"Introduced {e(piece['yearIntro'])}")
+    if piece.get("yearRetired"):
+        lines.append(f"Retired {e(piece['yearRetired'])}")
+    if piece.get("listings") not in (None, ""):
+        lines.append(f"Listed on eBay now: {int(piece['listings'])}")
     median = money(piece.get("median"))
     if median:
-        price = f" <span class='ask'>Median ask {e(median)}</span>"
+        lines.append(f"Median asking price: {e(median)}")
     elif money_range(piece.get("low"), piece.get("high")):
-        price = f" <span class='ask'>Asking {e(money_range(piece.get('low'), piece.get('high')))}</span>"
-    return f'<li><a href="{e(piece["path"])}">{e(piece["name"])}</a>{sku}{year}{status}{price}</li>'
+        lines.append(f"Asking range: {e(money_range(piece.get('low'), piece.get('high')))}")
+    meta = "".join(f"<p>{line}</p>" for line in lines)
+    ask, _sold = ebay_urls(piece)
+    return (
+        f'<article class="pcard"><a class="pcard-photo" href="{e(piece["path"])}">'
+        f'<img src="{href_attr(src)}" alt="{e(alt)}" loading="lazy" referrerpolicy="no-referrer"></a>'
+        f'<h3><a href="{e(piece["path"])}">{e(piece["name"])}</a></h3>'
+        f'{status_html}{meta}'
+        f'<p class="pcard-actions"><a class="pill" href="{href_attr(ask)}" {REL} target="_blank">Find on eBay</a>'
+        f'<a class="pill ghost" href="{e(piece["path"])}">Details</a></p></article>'
+    )
 
 
-def piece_list(items: list[dict], heading: str | None = None) -> str:
+def piece_list(items: list[dict], heading: str | None = None, cards: bool = True) -> str:
+    head = f"<h2>{e(heading)}</h2>" if heading else ""
     if not items:
-        body = "<p>No pieces in the current snapshot match this list.</p>"
+        return head + "<p>No pieces in the current snapshot match this list.</p>"
+    note = f'<p class="count">{len(items):,} pieces. Prices are eBay asking prices, not sales.</p>'
+    if cards and len(items) <= 900:
+        body = '<div class="piece-grid">' + "".join(piece_card(p) for p in items) + "</div>"
     else:
-        body = '<ul class="pieces">' + "".join(row(p) for p in items) + "</ul>"
-    if heading:
-        return f"<h2>{e(heading)}</h2><p>{len(items):,} pieces.</p>{body}"
-    return f"<p>{len(items):,} pieces.</p>{body}"
+        rows = []
+        for piece in items:
+            median = money(piece.get("median"))
+            price = f" · Median asking price {e(median)}" if median else ""
+            sku = f" #{e(piece['sku'])}" if piece.get("sku") else ""
+            rows.append(
+                f'<li><a href="{e(piece["path"])}">{e(piece["name"])}</a>{sku}{price}</li>'
+            )
+        body = '<ul class="pieces">' + "".join(rows) + "</ul>"
+    return head + note + body
 
 
 def match_expr(item: dict, expr: dict, fields: dict) -> bool:
@@ -666,7 +789,8 @@ def sections_for(hub: dict, items: list[dict], fields: dict) -> list[tuple[str, 
 
 def h1_from(hub: dict) -> str:
     title = hub.get("title") or hub["path"]
-    return re.sub(r"\s+\|\s+Snow Village Finder\s*$", "", title).strip() or title
+    title = re.split(r"\s+\|\s+", title)[0].strip()
+    return title or hub["path"]
 
 
 def render_list_page(hub: dict, sections: list[tuple[str, list[dict]]]) -> str:
@@ -683,7 +807,7 @@ def render_list_page(hub: dict, sections: list[tuple[str, list[dict]]]) -> str:
             blocks.append(piece_list(items, label))
     if not blocks:
         blocks.append("<p>No catalog filter is published for this page in the current snapshot.</p>")
-    inner = f"<h1>{e(h1_from(hub))}</h1><p>{e(desc)}</p>" + "".join(blocks)
+    inner = page_banner(h1_from(hub), desc) + '<div class="wrap">' + "".join(blocks) + "</div>"
     return layout(title, desc, hub["path"], inner)
 
 
@@ -753,45 +877,62 @@ def median_of(values: list[float]) -> float | None:
 def render_home(pieces, moments, rare, counts, collections) -> str:
     n_lines = len({p["series"] for p in pieces if p.get("series")})
     intro = (
-        f"Snow Village Finder is a free catalog of Department 56 village pieces. "
-        f"This snapshot has {len(pieces):,} Department 56 pieces across {n_lines} series values "
-        f"and {len(moments):,} Precious Moments figurines."
+        "Item numbers, retirement years and eBay prices. All free. "
+        f"This snapshot has {len(pieces):,} Department 56 pieces across {n_lines} series "
+        f"and {len(moments):,} Precious Moments figurines. Prices are eBay asking prices, not sales."
     )
-    rare_html = piece_list(rare[:12], "Rare finds") if rare else ""
+    rare_cards = piece_list(rare[:6], cards=True) if rare else ""
     inner = f"""
-<section class="hero">
-  <h1>Snow Village Finder</h1>
-  <p>{e(intro)} Pick a line to see every piece, its years, and eBay asking prices, or search them all at once.</p>
-  <form class="search" action="/search" method="get">
-    <label class="visually-hidden" for="q">Search pieces</label>
-    <input id="q" name="q" type="search" placeholder="Search by name or item number">
-    <button class="btn" type="submit">Search every piece</button>
-  </form>
+<section class="home-hero">
+  <div class="home-hero-inner">
+    <a class="hero-logo" href="/"><img src="/assets/logo.png" alt="Snow Village Finder"></a>
+    <h1>Find every Department 56 village piece — in one place.</h1>
+    <div class="rule" aria-hidden="true"><span></span><i>❄</i><span></span></div>
+    <p>Item numbers, retirement years and eBay prices. All free.</p>
+    <div class="hero-actions">
+      <a class="btn" href="/collections">Browse the catalog →</a>
+      <a class="btn ghost" href="/snow-village-retirements">See recent retirements →</a>
+    </div>
+  </div>
 </section>
-{card_grid(collections["lineGroups"], counts)}
-{theme_links()}
-{rare_html}
+<section class="value-band">
+  <h2>What's your Snow Village piece worth?</h2>
+  <p>Look up any piece to see its median eBay asking price.</p>
+  <a class="btn" href="{GUIDE_VALUES}">Check a piece's value →</a>
+</section>
+<div class="wrap">
+  <p class="search-bar"><a href="/search">Search across {len(pieces):,} pieces in {n_lines} lines</a></p>
+  <section class="rare-band">
+    <h2>Hunt for Rare Finds</h2>
+    <p>The rarest and most coveted Department 56 village pieces on eBay right now. Asking prices, not sold prices.</p>
+    <a class="btn gold" href="/rarest-snow-village-pieces">See all Rare Finds →</a>
+  </section>
+  {rare_cards}
+  {card_grid(collections["lineGroups"], counts)}
+  {card_grid([{"label": "Snow Village collections", "items": collections["snowVillage"][:8]}], counts)}
+  {theme_links()}
+</div>
 """
     return layout(
         "Snow Village Finder – Free Department 56 Village Catalog & Price Guide",
-        intro + " eBay prices shown are asking prices, not sales.",
+        intro,
         "/",
         inner,
     )
 
 
 def render_collections(hub, counts, collections) -> str:
+    lede = hub.get("description") or "Pick a Department 56 village to see every piece."
     inner = (
-        f"<h1>{e(h1_from(hub))}</h1>"
-        f"<p>{e(hub.get('description') or 'Pick a Department 56 village to see every piece.')}</p>"
+        page_banner(h1_from(hub), lede)
+        + '<div class="wrap">'
         + card_grid(collections["lineGroups"], counts)
-        + "<h2>Snow Village collections</h2>"
         + card_grid([{"label": "Inside Snow Village", "items": collections["snowVillage"]}], counts)
-        + "<h2>Snow Village Halloween</h2>"
-        + card_grid([{"label": "Halloween groupings", "items": collections["halloween"]}], counts)
+        + card_grid([{"label": "Snow Village Halloween", "items": collections["halloween"]}], counts)
         + theme_links()
+        + "</div>"
     )
-    return layout(hub["title"], hub.get("description") or h1_from(hub), hub["path"], inner)
+    return layout(hub["title"], lede, hub["path"], inner)
 
 
 def render_search(pieces, moments) -> str:
@@ -804,28 +945,31 @@ def render_search(pieces, moments) -> str:
     line_html = "".join(
         f'<li><a href="/search?q={quote_plus(name)}">{e(name)}</a></li>' for name in lines
     )
-    inner = """
-<h1>Search every piece</h1>
-<p>Search Department 56 village pieces and Precious Moments figurines by name or item number. Results link to catalog pages. Prices on those pages are eBay asking prices, not sales.</p>
+    lede = "Search all pieces by name, item number or line. Prices on the results are eBay asking prices, not sales."
+    inner = page_banner("Search Every Piece", lede) + """
+<div class="wrap">
 <form class="search" action="/search" method="get">
   <label class="visually-hidden" for="q">Search</label>
-  <input id="q" name="q" type="search" placeholder="Name or item number">
+  <input id="q" name="q" type="search" placeholder="Search by name or item #">
   <button class="btn" type="submit">Search</button>
 </form>
-<ul id="results" class="pieces"></ul>
+<div id="results" class="piece-grid"></div>
 <h2>Lines</h2>
 <ul class="plain">""" + line_html + """</ul>
+</div>
 <script>
 (function () {
   var input = document.getElementById("q");
   var list = document.getElementById("results");
   var data = [];
   function show(items) {
-    list.innerHTML = items.slice(0, 80).map(function (row) {
-      var sku = row[1] ? " <span class='sku'>#" + row[1].replace(/[&<>]/g, "") + "</span>" : "";
-      return "<li><a href='" + row[2] + "'>" + row[0].replace(/[&<>]/g, "") + "</a>" + sku +
-        " <span class='years'>" + row[3].replace(/[&<>]/g, "") + "</span></li>";
-    }).join("") || "<li>No matches in this snapshot.</li>";
+    list.innerHTML = items.slice(0, 24).map(function (row) {
+      var name = row[0].replace(/[&<>]/g, "");
+      var sku = row[1] ? "<p>Item #" + String(row[1]).replace(/[&<>]/g, "") + "</p>" : "";
+      var series = row[3] ? "<p>" + row[3].replace(/[&<>]/g, "") + "</p>" : "";
+      return "<article class='pcard'><h3><a href='" + row[2] + "'>" + name + "</a></h3>" +
+        sku + series + "<p class='pcard-actions'><a class='pill ghost' href='" + row[2] + "'>Details</a></p></article>";
+    }).join("") || "<p>No matches in this snapshot.</p>";
   }
   function apply() {
     var q = (input.value || "").trim().toLowerCase();
@@ -971,9 +1115,13 @@ def render_value_guide(hub, pieces, guide_by_id) -> str:
         for p in top
     )
     linked = sum(1 for p in pieces if p["id"] in guide_by_id or p.get("valueGuide"))
-    inner = f"""
-<h1>What is my Department 56 Snow Village piece worth?</h1>
-<p>These figures are eBay <strong>asking</strong> prices on active listings in the catalog snapshot, not sold prices. Shipping is excluded. Condition, the original box, and working lights change what a seller asks.</p>
+    inner = page_banner(
+        "What is my Department 56 Snow Village piece worth?",
+        "These figures are eBay asking prices on active listings in the catalog snapshot, not sold prices.",
+    ) + f"""
+<div class="wrap">
+<p>Shipping is excluded. Condition, the original box, and working lights change what a seller asks.</p>
+<p><a class="btn" href="{GUIDE_VALUES}">Check a piece's value →</a></p>
 <p>Original Snow Village pieces with a median ask in this snapshot: {len(snow):,}. The median of those median asks is {e(money(median_of(overall)))}.</p>
 <table>
   <thead><tr><th>Introduced</th><th>Pieces with a median ask</th><th>Median of median asks</th><th>Lowest to highest median ask</th></tr></thead>
@@ -983,6 +1131,7 @@ def render_value_guide(hub, pieces, guide_by_id) -> str:
 <ul>{top_html}</ul>
 <p>{linked:,} pieces also have a page on the <a href="{GUIDE_VALUES}">Snow Village value guide</a>. Each piece page links to its guide page when one exists.</p>
 <p><a href="/worth-snow-village">All Original Snow Village pieces with a median ask</a></p>
+</div>
 """
     desc = "Original Snow Village eBay asking prices by era. These are asking prices on active listings, not sales."
     return layout(hub.get("title") or "Snow Village value guide", desc, "/snow-village-value-guide", inner)
@@ -1043,17 +1192,17 @@ def render_xmas_checklist(hub) -> str:
 
 def render_pm_home(hub, moments) -> str:
     series = sorted({p["series"] for p in moments if p.get("series")})
-    inner = (
-        "<h1>Precious Moments</h1>"
-        f"<p>This snapshot includes {len(moments):,} Precious Moments figurines with item numbers, years, and eBay asking prices when the catalog has them. "
-        "Snow Village Finder is not affiliated with Enesco or Precious Moments.</p>"
-        "<ul>"
+    inner = page_banner(
+        "Precious Moments",
+        f"This snapshot includes {len(moments):,} Precious Moments figurines with item numbers, years, and eBay asking prices when the catalog has them. Snow Village Finder is not affiliated with Enesco or Precious Moments.",
+    ) + (
+        '<div class="wrap"><ul class="plain">'
         '<li><a href="/precious-moments-series">Series</a></li>'
         '<li><a href="/precious-moments-annual-marks">Annual marks</a></li>'
         '<li><a href="/precious-moments-retired">Retired</a></li>'
         '<li><a href="/precious-moments-worth">Median asking prices</a></li>'
         "</ul>"
-        f"<p>{len(series):,} series names are filled in.</p>"
+        f"<p>{len(series):,} series names are filled in.</p></div>"
     )
     return layout(hub["title"], hub.get("description") or "Precious Moments catalog", "/precious-moments", inner)
 
@@ -1095,55 +1244,120 @@ def render_marks(hub, marks, moments) -> str:
 
 def render_pieces_index(hub, pieces) -> str:
     items = sorted(pieces, key=lambda p: p.get("sortName") or "")
-    inner = f"<h1>{e(h1_from(hub))}</h1><p>{e(hub.get('description') or '')}</p>" + piece_list(items)
-    return layout(hub["title"], hub.get("description") or "Every Department 56 piece", "/pieces", inner)
+    lede = hub.get("description") or "Every Department 56 village piece in this snapshot."
+    inner = page_banner(h1_from(hub), lede) + '<div class="wrap">' + piece_list(items, cards=False) + "</div>"
+    return layout(hub["title"], lede, "/pieces", inner)
 
 
 CSS = """
-:root { --bg:#F7ECD8; --paper:#FBF8F3; --navy:#1F2A44; --gold:#9E7B40; --burgundy:#6A2425; --ink:#1F2A44; }
+:root { --bg:#EFE2C8; --paper:#FBF6EC; --header:#F6EDD8; --navy:#1F2A44; --ink:#1F2A44; --gold:#9E7B40; --burgundy:#6A2425; --cream:#F7ECD8; }
 * { box-sizing:border-box; }
-body { margin:0; background:var(--bg); color:var(--ink); font-family:Inter,system-ui,sans-serif; line-height:1.5; }
+body { margin:0; background:var(--bg); color:var(--ink); font-family:Inter,system-ui,sans-serif; line-height:1.5; padding-bottom:72px; }
 a { color:var(--burgundy); }
-a:hover { text-decoration:none; }
-.preview { margin:0; padding:8px 16px; background:#6A2425; color:#F7ECD8; text-align:center; font-size:.92rem; }
-.site-header { display:flex; flex-wrap:wrap; align-items:center; gap:12px 20px; padding:12px 20px; background:var(--navy); }
-.logo img { height:46px; width:auto; display:block; }
-.nav { display:flex; flex-wrap:wrap; gap:10px 16px; }
-.nav a { color:#F7ECD8; font-weight:600; text-decoration:none; }
-.nav a:hover { color:#F2D38C; }
-main { max-width:1110px; margin:0 auto; padding:28px 20px 48px; }
-h1 { font-family:Shrikhand,serif; font-weight:400; font-size:clamp(2rem,4vw,3rem); line-height:1.15; margin:0 0 12px; color:var(--navy); }
-h2 { font-family:Shrikhand,serif; font-weight:400; font-size:1.7rem; margin:28px 0 8px; color:var(--navy); }
-.hero { background:var(--navy); color:#F7ECD8; margin:-28px -20px 24px; padding:36px 20px 28px; }
-.hero h1 { color:#F7ECD8; text-shadow:1px 1px 0 #6A2425, 2px 2px 0 #0F1626; }
-.hero p { max-width:720px; }
-.line1 { font-size:1.15rem; font-weight:600; }
-.crumb,.note,.cap { color:#4a4032; font-size:.92rem; }
-.pic { display:block; width:auto; max-width:100%; max-height:460px; height:auto; margin:8px 0; background:#fff; border:1px solid #e3dccf; border-radius:8px; object-fit:contain; }
-.btn { display:inline-block; margin:4px 8px 8px 0; padding:12px 16px; background:var(--burgundy); color:#F7ECD8; border:2px solid var(--navy); border-radius:999px; font-weight:700; text-decoration:none; }
-.btn.alt { background:#fff; color:var(--navy); }
-.actions { margin:8px 0 14px; }
-ul.facts, ul.pieces, ul.plain { padding-left:1.15rem; }
-ul.pieces li { margin:0 0 6px; }
-.sku,.years,.ask { color:#4a4032; font-size:.92rem; }
-.chip { display:inline-block; margin-left:4px; padding:0 6px; border:1px solid var(--gold); border-radius:999px; font-size:.8rem; }
-.cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:12px; }
-.card { display:flex; flex-direction:column; background:var(--paper); border:1.5px solid var(--gold); border-radius:10px; padding:8px; text-decoration:none; color:var(--burgundy); min-height:72px; }
-.card img { width:100%; aspect-ratio:16/10; object-fit:cover; border-radius:6px; background:#fff; }
-.card-name { font-weight:700; margin-top:6px; }
-.card-meta { color:var(--ink); font-size:.85rem; font-weight:400; }
+img { max-width:100%; }
+.preview { margin:0; padding:8px 16px; background:var(--burgundy); color:var(--cream); text-align:center; font-size:.9rem; }
+.site-header { display:flex; align-items:center; gap:22px; padding:10px 22px; background:var(--header); border-bottom:1px solid rgba(158,123,64,.28); position:sticky; top:0; z-index:30; }
+.logo img { height:42px; width:auto; display:block; }
+.nav { display:flex; align-items:center; gap:18px; margin-left:auto; flex-wrap:wrap; }
+.nav > a, .menu > summary { color:var(--navy); font-weight:500; font-size:15px; text-decoration:none; background:none; border:0; cursor:pointer; list-style:none; padding:10px 0; }
+.nav > a[aria-current="page"], .menu > summary[aria-current="page"] { box-shadow:inset 0 -2px 0 var(--burgundy); }
+.menu { position:relative; }
+.menu > summary::-webkit-details-marker { display:none; }
+.menu-panel { position:absolute; right:0; top:100%; min-width:210px; background:#fff; border:1px solid rgba(158,123,64,.45); border-radius:10px; padding:8px; box-shadow:0 8px 24px rgba(31,42,68,.12); display:flex; flex-direction:column; z-index:40; }
+.menu-panel a { padding:8px 10px; border-radius:6px; text-decoration:none; color:var(--navy); }
+.menu-panel a:hover { background:var(--bg); }
+main { margin:0; }
+.wrap { max-width:1140px; margin:0 auto; padding:22px 20px 36px; }
+.home-hero { position:relative; min-height:560px; display:flex; align-items:center; justify-content:center; text-align:center; color:var(--cream); background:#182C45 url(/assets/hero.jpg) center/cover no-repeat; padding:48px 20px 64px; }
+.home-hero::before { content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(20,22,34,.72), rgba(30,24,28,.62) 55%, rgba(40,20,20,.78)); }
+.home-hero-inner { position:relative; z-index:1; max-width:860px; }
+.hero-logo { display:inline-block; width:221px; max-width:70%; margin-bottom:22px; }
+.hero-logo img { width:100%; height:auto; }
+.home-hero h1 { font-family:Shrikhand,serif; font-weight:400; font-size:30px; line-height:1.2; margin:0 0 14px; color:#F7ECD8; -webkit-text-stroke:1.2px #1F2A44; text-shadow:1px 1px 0 #6A2425, 2px 2px 0 #6A2425, 3px 3px 0 #6A2425, 4px 4px 0 #6A2425, 5px 5px 0 #1F2A44; }
+.home-hero p { font-size:1.15rem; color:#F3E6CF; text-shadow:0 1px 6px rgba(0,0,0,.55); margin:0 0 22px; }
+.rule { display:flex; align-items:center; justify-content:center; gap:12px; color:#C9A86A; margin:0 auto 16px; }
+.rule span { height:1px; width:64px; background:#9E7B40; display:block; }
+.hero-actions, .actions { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; align-items:center; }
+.btn, .pill { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 28px; background:#6A2425; color:#F7ECD8; border:1px solid #9E7B40; border-radius:6px; font-weight:600; text-decoration:none; font-family:Inter,sans-serif; }
+.btn.ghost { background:transparent; color:#F7ECD8; border:2px solid #F7ECD8; }
+.btn.gold { background:#E8D3A8; color:#1F2A44; border:0; border-radius:999px; min-height:42px; }
+.pill { min-height:40px; padding:0 16px; border-radius:999px; border:0; font-size:.95rem; }
+.pill.ghost { background:#fff; color:var(--navy); border:1px solid #ddd; }
+.value-band { background:#EFE2C8; text-align:center; padding:64px 20px 72px; }
+.value-band h2, .piece-title, .wrap > h2 { font-family:"Playfair Display",Georgia,serif; font-weight:600; color:var(--navy); }
+.value-band h2 { font-size:2rem; margin:0 0 8px; }
+.value-band p { margin:0 0 28px; font-size:1.125rem; }
+.banner-wrap { background:var(--bg); }
+.crumbbar { max-width:1140px; margin:14px auto 0; background:#F8F1E4; border-left:4px solid var(--gold); border-radius:8px; padding:10px 14px; color:#6A2425; }
+.crumbbar a { color:#6A2425; text-decoration:none; font-weight:600; }
+.banner { position:relative; overflow:hidden; background:#182C45; color:#F7ECD8; padding:36px 24px 32px; margin-top:14px; }
+.banner::after { content:""; position:absolute; right:8%; top:18%; width:18px; height:18px; background:#F2D38C; clip-path:polygon(50% 0, 61% 35%, 100% 50%, 61% 65%, 50% 100%, 39% 65%, 0 50%, 39% 35%); box-shadow:0 0 24px #F2D38C; }
+.banner::before { content:""; position:absolute; inset:0; background-image:radial-gradient(#fff 1px, transparent 1px); background-size:46px 46px; opacity:.35; }
+.banner h1, .banner .rule, .banner p, .banner .btn { position:relative; z-index:1; }
+.banner h1 { font-family:Shrikhand,serif; font-weight:400; font-size:clamp(2.2rem,5vw,3.4rem); line-height:1.15; margin:0 0 8px; color:#F7ECD8; -webkit-text-stroke:.8px #1F2A44; text-shadow:1px 1px 0 #6A2425, 2px 2px 0 #6A2425, 3px 3px 0 #0F1626; max-width:900px; }
+.banner p { max-width:760px; margin:0 0 8px; }
+.banner .rule { justify-content:flex-start; }
+.search-bar a, .rare-band { display:block; }
+.search-bar a { background:#182C45; color:#F7ECD8; text-decoration:none; font-weight:700; border-radius:10px; padding:16px 18px; margin:8px 0 16px; }
+.rare-band { background:#182C45; color:#F7ECD8; border-radius:12px; padding:22px 22px 18px; margin:0 0 22px; background-image:radial-gradient(rgba(255,255,255,.7) 1px, transparent 1px); background-size:34px 34px; }
+.rare-band h2 { font-family:Shrikhand,serif; font-weight:400; margin:0 0 6px; color:#F7ECD8; }
+.rare-band p { margin:0 0 14px; }
+.cards, .piece-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.text-link { font-weight:600; }
+.card, .pcard { background:#FBF6EC; border:1px solid #C4A574; border-radius:14px; padding:10px; color:var(--navy); text-decoration:none; }
+.card { display:flex; flex-direction:column; }
+.card img, .pcard img { width:100%; aspect-ratio:1/1; object-fit:contain; background:#fff; border-radius:8px; }
+.card-name, .pcard h3 { font-weight:650; margin:8px 0 2px; font-size:1rem; }
+.pcard h3 { font-family:"Playfair Display",Georgia,serif; font-weight:600; }
+.pcard h3 a, .card { color:var(--navy); text-decoration:none; }
+.card-meta, .pcard p { margin:2px 0; font-size:.92rem; color:#24344d; }
+.pcard-actions { display:flex; gap:8px; margin-top:10px; }
+.pcard-actions .pill:first-child { flex:1; white-space:nowrap; }
+.tag { display:inline-block; margin:6px 6px 0 0; padding:3px 8px; border-radius:6px; font-size:.78rem; font-weight:700; }
+.tag.navy { background:#182C45; color:#F7ECD8; }
+.tag.gold { background:#F3E6CF; color:#6A2425; border:1px solid var(--gold); text-decoration:none; }
+.photo-card { background:#F8F1E4; border-radius:16px; padding:16px; max-width:640px; }
+.pic { display:block; width:auto; max-width:100%; max-height:460px; margin:0 auto; background:#fff; object-fit:contain; border-radius:8px; }
+.piece-title { font-size:2.4rem; margin:18px 0 8px; }
+.lede { font-size:1.05rem; max-width:760px; }
+.specs { margin:18px 0; }
+.specs div { display:grid; grid-template-columns:220px 1fr; gap:12px; padding:12px 0; border-bottom:1px solid rgba(31,42,68,.15); }
+.specs dt { font-weight:700; }
+.specs dd { margin:0; }
+.note, .cap, .count, .keep { color:#3d4a63; }
 .chips { display:flex; flex-wrap:wrap; gap:8px; }
 .chip-link { display:inline-block; padding:6px 12px; border-radius:999px; background:var(--paper); border:1.5px solid var(--gold); color:var(--burgundy); font-weight:600; text-decoration:none; }
 table { border-collapse:collapse; width:100%; background:#fff; }
 th,td { text-align:left; padding:8px; border-bottom:1px solid #e3dccf; vertical-align:top; }
 th { background:var(--navy); color:#F7ECD8; }
-.search { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 18px; }
-.search input { flex:1 1 220px; padding:12px 14px; border:1.5px solid var(--gold); border-radius:999px; font:inherit; background:#fff; }
-.site-footer { background:var(--navy); color:#F7ECD8; padding:22px 20px 32px; }
-.site-footer a { color:#F2D38C; margin-right:14px; }
-.site-footer p { max-width:1110px; margin:10px auto 0; }
-.site-footer nav { max-width:1110px; margin:0 auto; }
+.search { display:flex; gap:8px; margin:0 0 18px; }
+.search input { flex:1; padding:12px 16px; border:0; border-radius:999px; font:inherit; background:#F3E6CF; }
+.site-footer { background:var(--header); color:var(--navy); text-align:center; padding:28px 20px 96px; border-top:1px solid rgba(158,123,64,.35); }
+.site-footer .logo { display:inline-block; margin-bottom:8px; }
+.site-footer a { color:var(--burgundy); margin:0 10px; font-weight:600; text-decoration:none; }
+.tagline { font-weight:600; }
+.tabbar, .tab-more { display:none; }
+.tab-more summary { list-style:none; cursor:pointer; }
+.tab-more summary::-webkit-details-marker { display:none; }
+.tab-panel { position:fixed; left:12px; right:12px; bottom:72px; background:#fff; border:1px solid rgba(158,123,64,.4); border-radius:12px; padding:8px; text-align:left; box-shadow:0 10px 30px rgba(31,42,68,.18); display:flex; flex-direction:column; }
+.tab-panel a { display:block; padding:10px 12px; text-decoration:none; color:var(--navy); font-weight:600; }
 .visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+@media (min-width:768px) {
+  .home-hero h1 { font-size:3rem; line-height:1.1; }
+}
+@media (max-width:800px) {
+  .site-header { display:none; }
+  .cards, .piece-grid { grid-template-columns:1fr; }
+  .tabbar { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:40; background:#FBF6EC; border-top:1px solid rgba(158,123,64,.35); }
+  .tab-more { display:block; flex:1; }
+  .tabbar a, .tab-more summary { flex:1; text-align:center; text-decoration:none; color:var(--navy); font-size:.78rem; font-weight:600; padding:8px 0 10px; }
+  .tabbar a[aria-current="page"] { color:var(--burgundy); }
+  .tabbar .ico { display:block; font-size:1.15rem; line-height:1.2; }
+  .specs div { grid-template-columns:1fr; gap:2px; }
+  .hero-actions { flex-direction:column; }
+  .hero-actions .btn { width:min(100%,360px); }
+  .value-band .btn { width:min(100%,360px); }
+}
 """
 
 
@@ -1168,6 +1382,8 @@ def main() -> None:
     shutil.copy(STATIC / "favicon.ico", DIST / "favicon.ico")
     shutil.copy(ROOT / "vercel.json", DIST / "vercel.json")
     shutil.copy(STATIC / "logo.png", DIST / "assets" / "logo.png")
+    if (STATIC / "hero.jpg").exists():
+        shutil.copy(STATIC / "hero.jpg", DIST / "assets" / "hero.jpg")
     shutil.copy(STATIC / "photo-coming-soon-1x1.png", DIST / "assets" / "photo-coming-soon-1x1.png")
     shutil.copy(STATIC / "photo-coming-soon-16x9.png", DIST / "assets" / "photo-coming-soon-16x9.png")
     (DIST / "assets" / "site.css").write_text(CSS)
