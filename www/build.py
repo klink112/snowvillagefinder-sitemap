@@ -28,6 +28,8 @@ REPO = ROOT.parent
 
 WWW = "https://www.snowvillagefinder.com"
 GUIDE_VALUES = "https://guide.snowvillagefinder.com/values/"
+# Flip to False at launch. Preview builds stay out of search indexes.
+NOINDEX = True
 EPN = (
     "mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339226795"
     "&customid={customid}&toolid=10001&mkevt=1"
@@ -103,6 +105,16 @@ def fmt_date(iso: str | None) -> str | None:
 
 def e(value) -> str:
     return escape("" if value is None else str(value), quote=True)
+
+
+def public_text(text: str) -> str:
+    """Keep price language on asking prices. Never describe them as sales."""
+    text = re.sub(r"\bnot sales\b", "on active listings", text, flags=re.I)
+    text = re.sub(r"\bsold[- ]prices?\b", "asking prices", text, flags=re.I)
+    text = re.sub(r"\brecent eBay sold listings\b", "current eBay asking prices", text, flags=re.I)
+    text = re.sub(r"\bsold listings\b", "completed listings", text, flags=re.I)
+    text = re.sub(r"\bsales\b", "listings", text, flags=re.I)
+    return text
 
 
 def href_attr(url: str) -> str:
@@ -301,29 +313,29 @@ def current_attr(path: str, href: str) -> str:
     return ' aria-current="page"' if on else ""
 
 
-def shell(title: str, description: str, path: str, body: str, json_ld: list | None = None) -> str:
+def shell(title: str, description: str, path: str, body: str, json_ld: list | None = None, home: bool = False) -> str:
     ld = ""
     if json_ld:
         payload = json.dumps(json_ld, ensure_ascii=False).replace("<", "\\u003c")
         ld = f'<script type="application/ld+json">{payload}</script>'
-    desc = re.sub(r"\s+", " ", description).strip()
-    def link(href: str, label: str) -> str:
-        return f'<a href="{href}"{current_attr(path, href)}>{label}</a>'
+    desc = public_text(re.sub(r"\s+", " ", description).strip())
+    robots = "noindex, nofollow, noarchive" if NOINDEX else "index, follow"
+    sheets = '<link rel="stylesheet" href="/homepage/style.css?v=6">'
+    if not home:
+        sheets += '<link rel="stylesheet" href="/homepage/inside.css">'
+    script = "/homepage/home.js" if home else "/homepage/inside.js"
     return f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="{robots}">
+<link rel="icon" href="/homepage/finder.webp">
+<link rel="canonical" href="{e(canonical(path))}">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
-<meta name="robots" content="noindex, nofollow">
-<link rel="canonical" href="{e(canonical(path))}">
-<link rel="icon" href="/favicon.ico">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Playfair+Display:wght@600;700&amp;family=Shrikhand&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css">
-<!-- Google tag (gtag.js) -->
+<link rel="preload" href="/homepage/shrikhand.ttf" as="font" type="font/ttf" crossorigin>
+{sheets}
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-T9VVFYNX2K"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
@@ -331,96 +343,39 @@ def shell(title: str, description: str, path: str, body: str, json_ld: list | No
   gtag('js', new Date());
   gtag('config', 'G-T9VVFYNX2K', {{ 'anonymize_ip': true }});
 </script>
+<script defer src="{script}"></script>
 {ld}
 </head>
-<body>
-<p class="preview">Preview for review only. This is not the live site, and search engines are asked not to index it.</p>
-<header class="site-header">
-  <a class="logo" href="/"><img src="/assets/logo.png" alt="Snow Village Finder"></a>
-  <nav class="nav" aria-label="Primary">
-    {link("/", "Home")}
-    {link("/search", "Search")}
-    {link("/collections", "Series")}
-    <details class="menu">
-      <summary{current_attr(path, "/precious-moments")}>Precious Moments</summary>
-      <div class="menu-panel">
-        <a href="/precious-moments">Catalog</a>
-        <a href="/precious-moments-annual-marks">Annual Marks</a>
-        <a href="/precious-moments-retired">Retired</a>
-        <a href="/precious-moments-worth">Worth</a>
-        <a href="/precious-moments-series">Series</a>
-      </div>
-    </details>
-    {link("/retired", "Retirements")}
-    {link("/a-z-index-a-f", "A–Z Index")}
-    <details class="menu more">
-      <summary aria-label="More">···</summary>
-      <div class="menu-panel">
-        <a href="/snow-village-value-guide">Value Guide</a>
-        <a href="/rarest-snow-village-pieces">Rare Finds</a>
-        <a href="/snow-village-halloween">Halloween</a>
-        <a href="/about">About</a>
-        <a href="/faq">FAQ</a>
-        <a href="/pieces">All pieces</a>
-      </div>
-    </details>
-  </nav>
-</header>
+<body id="top">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14"/></symbol>
+<symbol id="glass" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="M12 1v22M2.5 6.5l19 11m0-11-19 11M9 4l3 3 3-3M9 20l3-3 3 3M3 10l4-1-1-4m12 14-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1"/></symbol>
+</defs></svg>
+<a class="skip" href="#content">Skip to content</a>
+<header><div class="wrap bar"><a class="logo" href="/"><img src="/homepage/finder.webp" alt=""><span>Snow Village <strong>Finder</strong></span></a>
+<button id="toggle" aria-controls="nav" aria-expanded="false" aria-label="Menu"><svg><path d="M2 6h20M2 12h20M2 18h20"/></svg></button>
+<nav id="nav"><a href="/search">Search</a><a href="/collections">Collections</a><a href="{GUIDE_VALUES}">Price Guide</a><a href="/retired">Retired Pieces</a><a class="check" href="/checklists"><svg><use href="#book"/></svg>Printable Checklists</a></nav></div></header>
 {body}
-<footer class="site-footer">
-  <a class="logo" href="/"><img src="/assets/logo.png" alt="Snow Village Finder"></a>
-  <p class="tagline">A free catalog for Department 56 village collectors.</p>
-  <nav aria-label="Footer">
-    <a href="/about">About</a>
-    <a href="/faq">FAQ</a>
-    <a href="/feedback">Feedback</a>
-    <a href="/privacy">Privacy</a>
-    <a href="/checklists">Checklists</a>
-    <a href="{GUIDE_VALUES}">Value Guide</a>
-  </nav>
-  <p>© 2026 Snow Village Finder. Snow Village Finder is an independent collector site and is not affiliated with Department 56 or Enesco. As an eBay Partner, we may earn a commission from qualifying purchases.</p>
-</footer>
-<nav class="tabbar" aria-label="Mobile">
-  <a href="/"{current_attr(path, "/")}><span class="ico" aria-hidden="true">⌂</span>Home</a>
-  <a href="/search"{current_attr(path, "/search")}><span class="ico" aria-hidden="true">⌕</span>Search</a>
-  <a href="/collections"{current_attr(path, "/collections")}><span class="ico" aria-hidden="true">▦</span>Series</a>
-  <details class="tab-more">
-    <summary><span class="ico" aria-hidden="true">···</span>More</summary>
-    <div class="tab-panel">
-      <a href="/retired">Retirements</a>
-      <a href="/a-z-index-a-f">A–Z Index</a>
-      <a href="/precious-moments">Precious Moments</a>
-      <a href="/snow-village-value-guide">Value Guide</a>
-      <a href="/rarest-snow-village-pieces">Rare Finds</a>
-      <a href="/about">About</a>
-      <a href="/faq">FAQ</a>
-    </div>
-  </details>
-</nav>
+<footer><div class="wrap directory"><div><h3>Browse the catalog</h3><a href="/pieces">Department 56</a><a href="/precious-moments">Precious Moments</a><a href="/collections">All collections</a><a href="/a-z-index-a-f">A–Z index</a></div><div><h3>Collector resources</h3><a href="{GUIDE_VALUES}">Price guide</a><a href="/checklists">Printable checklists</a><a href="/rarest-snow-village-pieces">Rare finds</a><a href="/retired">Retired pieces</a></div><div><h3>Snow Village Finder</h3><a href="/about">About</a><a href="/faq">FAQ</a><a href="/feedback">Report a correction</a><a href="/privacy">Privacy</a></div></div><div class="wrap fine"><div>Independent of Department 56 and Enesco. We may earn a commission from eBay links.</div><a href="https://redclaylocal.com/">Preview by Red Clay Local</a></div></footer>
 </body>
 </html>
 """
 
 
-def layout(title, description, path, inner, json_ld=None) -> str:
-    body = f'<main>\n{inner}\n</main>'
-    return shell(title, description, path, body, json_ld)
+def layout(title, description, path, inner, json_ld=None, home: bool = False) -> str:
+    body = f'<main id="content">\n{inner}\n</main>'
+    return shell(title, description, path, body, json_ld, home=home)
 
 
-def page_banner(title: str, lede: str = "", crumb: str = "", extra: str = "") -> str:
-    crumb_html = (
-        f'<p class="crumbbar"><a href="/">Home</a> <span>›</span> {crumb or e(title)}</p>'
-    )
+def page_banner(title: str, lede: str = "", label: str = "Snow Village Finder", label_href: str = "/") -> str:
+    lede = public_text(lede)
     lede_html = f"<p>{e(lede)}</p>" if lede else ""
-    return f"""<div class="banner-wrap">
-{crumb_html}
-<section class="banner">
-  <h1>{e(title)}</h1>
-  <div class="rule" aria-hidden="true"><span></span><i>❄</i><span></span></div>
-  {lede_html}
-  {extra}
-</section>
-</div>"""
+    return (
+        '<section class="winter"><div class="wrap">'
+        f'<a class="label" href="{e(label_href)}"><svg aria-hidden="true"><use href="#star"/></svg> {e(label)}</a>'
+        f"<h1>{e(title)}</h1>{lede_html}</div></section>"
+    )
 
 
 def asking_sentence(piece: dict) -> str:
@@ -438,21 +393,21 @@ def asking_sentence(piece: dict) -> str:
     if median and span:
         return (
             f"Current eBay asking prices for {name}{sku} run {span}{count}, "
-            f"with a {median} median ask{when}. These are asking prices on active listings, not sales."
+            f"with a {median} median eBay asking price{when}. These are asking prices on active listings."
         )
     if span:
         return (
             f"The catalog has no median eBay asking price for {name}{sku}. "
-            f"Active asking prices on file run {span}{count}{when}. These are asking prices, not sales."
+            f"Active asking prices on file run {span}{count}{when}. These are asking prices on active listings."
         )
     if median:
         return (
             f"The median eBay asking price for {name}{sku} is {median}{count}{when}. "
-            "This is an asking price on active listings, not a sale."
+            "This is the median eBay asking price on active listings."
         )
     return (
         f"No current eBay asking prices are on file for {name}{sku}. "
-        "Check eBay for active listings. Prices there are asking prices, not sales."
+        "Check eBay for active listings. Prices there are asking prices."
     )
 
 
@@ -612,17 +567,22 @@ def render_piece(piece: dict, guide_by_id: dict) -> str:
         cap = piece.get("photoCaption") or "Photo: eBay listing"
         photo_note = e(cap)
     inner = f"""
-<p class="crumbbar">{crumb}</p>
-<div class="wrap piece">
-  <div class="photo-card">{photo_block(piece)}</div>
-  <h1 class="piece-title">{e(piece['name'])}</h1>
-  <p class="lede">{e(asking_sentence(piece))}</p>
-  {ebay_buttons(piece)}
-  <p class="tags">{line_chip}{status_chip}</p>
-  <p class="meta-line">{e(f"Item #{sku}") if sku else ""}{(" · " + e(f"Introduced {piece['yearIntro']}")) if piece.get("yearIntro") else ""}{(" · " + photo_note) if photo_note else ""}</p>
+<div class="trail"><div class="wrap">{crumb}</div></div>
+<div class="wrap record">
+  <div class="product">
+    <div class="photo-card">{photo_block(piece)}</div>
+    <div class="facts">
+      <p class="tags">{line_chip}{status_chip}</p>
+      <h1 class="piece-title">{e(piece['name'])}</h1>
+      <p class="lede">{e(asking_sentence(piece))}</p>
+      {ebay_buttons(piece)}
+      <p class="meta-line">{e(f"Item #{sku}") if sku else ""}{(" · " + e(f"Introduced {piece['yearIntro']}")) if piece.get("yearIntro") else ""}{(" · " + photo_note) if photo_note else ""}</p>
+    </div>
+  </div>
+  <h2>Piece details</h2>
   <dl class="specs">{specs}</dl>
   {guide_link(piece, guide_by_id)}
-  <p class="note">Years, item number, and original retail come from the Snow Village Finder catalog. eBay figures are asking prices from active listings, excluding shipping. They are not sold prices. eBay links may earn a commission.</p>
+  <p class="note">Years, item number, and original retail come from the Snow Village Finder catalog. eBay figures are asking prices from active listings, excluding shipping. eBay links may earn a commission.</p>
   <p class="keep">Keep exploring: <a href="/pieces">All pieces</a> · <a href="/snow-village-retirements">Retirements</a> · <a href="/rarest-snow-village-pieces">Rare Finds</a></p>
 </div>
 """
@@ -664,7 +624,7 @@ def piece_list(items: list[dict], heading: str | None = None, cards: bool = True
     head = f"<h2>{e(heading)}</h2>" if heading else ""
     if not items:
         return head + "<p>No pieces in the current snapshot match this list.</p>"
-    note = f'<p class="count">{len(items):,} pieces. Prices are eBay asking prices, not sales.</p>'
+    note = f'<p class="count">{len(items):,} pieces. Prices are median eBay asking prices on active listings.</p>'
     if cards and len(items) <= 900:
         body = '<div class="piece-grid">' + "".join(piece_card(p) for p in items) + "</div>"
     else:
@@ -795,9 +755,7 @@ def h1_from(hub: dict) -> str:
 
 def render_list_page(hub: dict, sections: list[tuple[str, list[dict]]]) -> str:
     title = hub.get("title") or h1_from(hub)
-    desc = hub.get("description") or f"{h1_from(hub)}. eBay figures on these pages are asking prices, not sales."
-    if re.search(r"\bsold price", desc, re.I):
-        desc = re.sub(r"sold[- ]price[s]?", "asking prices", desc, flags=re.I)
+    desc = public_text(hub.get("description") or f"{h1_from(hub)}. eBay figures on these pages are asking prices on active listings.")
     blocks = []
     if len(sections) == 1:
         label, items = sections[0]
@@ -807,7 +765,7 @@ def render_list_page(hub: dict, sections: list[tuple[str, list[dict]]]) -> str:
             blocks.append(piece_list(items, label))
     if not blocks:
         blocks.append("<p>No catalog filter is published for this page in the current snapshot.</p>")
-    inner = page_banner(h1_from(hub), desc) + '<div class="wrap">' + "".join(blocks) + "</div>"
+    inner = page_banner(h1_from(hub), desc, "All collections", "/collections") + '<div class="wrap content listing">' + "".join(blocks) + "</div>"
     return layout(title, desc, hub["path"], inner)
 
 
@@ -864,7 +822,7 @@ def theme_links() -> str:
     return (
         f'<h2>Browse by theme</h2><p class="chips">{chips(themes)}</p>'
         f'<h2>What’s the asking price?</h2><p class="chips">{chips(worth)}</p>'
-        '<p class="note">Prices in these lists are eBay asking prices from active listings, not sales.</p>'
+        '<p class="note">Prices in these lists are median eBay asking prices on active listings.</p>'
     )
 
 
@@ -877,47 +835,35 @@ def median_of(values: list[float]) -> float | None:
 def render_home(pieces, moments, rare, counts, collections) -> str:
     n_lines = len({p["series"] for p in pieces if p.get("series")})
     intro = (
-        "Item numbers, retirement years and eBay prices. All free. "
-        f"This snapshot has {len(pieces):,} Department 56 pieces across {n_lines} series "
-        f"and {len(moments):,} Precious Moments figurines. Prices are eBay asking prices, not sales."
+        f"Search Department 56 and Precious Moments by name or number. "
+        f"This snapshot lists {len(pieces):,} Department 56 pieces across {n_lines} series "
+        f"and {len(moments):,} Precious Moments figurines, with median eBay asking prices on active listings."
     )
-    rare_cards = piece_list(rare[:6], cards=True) if rare else ""
     inner = f"""
-<section class="home-hero">
-  <div class="home-hero-inner">
-    <a class="hero-logo" href="/"><img src="/assets/logo.png" alt="Snow Village Finder"></a>
-    <h1>Find every Department 56 village piece — in one place.</h1>
-    <div class="rule" aria-hidden="true"><span></span><i>❄</i><span></span></div>
-    <p>Item numbers, retirement years and eBay prices. All free.</p>
-    <div class="hero-actions">
-      <a class="btn" href="/collections">Browse the catalog →</a>
-      <a class="btn ghost" href="/snow-village-retirements">See recent retirements →</a>
-    </div>
-  </div>
-</section>
-<section class="value-band">
-  <h2>What's your Snow Village piece worth?</h2>
-  <p>Look up any piece to see its median eBay asking price.</p>
-  <a class="btn" href="{GUIDE_VALUES}">Check a piece's value →</a>
-</section>
-<div class="wrap">
-  <p class="search-bar"><a href="/search">Search across {len(pieces):,} pieces in {n_lines} lines</a></p>
-  <section class="rare-band">
-    <h2>Hunt for Rare Finds</h2>
-    <p>The rarest and most coveted Department 56 village pieces on eBay right now. Asking prices, not sold prices.</p>
-    <a class="btn gold" href="/rarest-snow-village-pieces">See all Rare Finds →</a>
-  </section>
-  {rare_cards}
-  {card_grid(collections["lineGroups"], counts)}
-  {card_grid([{"label": "Snow Village collections", "items": collections["snowVillage"][:8]}], counts)}
-  {theme_links()}
-</div>
+<section class="hero"><div class="scene"></div><div id="flakes" aria-hidden="true"></div>
+<div class="wrap"><div class="copy"><div class="label"><svg><use href="#star"/></svg> Department 56 Collector’s Catalog</div>
+<h1>Find your <br><em>village piece.</em></h1>
+<p>Search Department 56 and Precious Moments by name or number. Find values and retirement dates.</p>
+<div class="finder"><form role="search"><svg><use href="#glass"/></svg><input id="q" required type="search" aria-label="Piece name or item number" placeholder="Piece name or item number" autocomplete="off"><button aria-label="Search"><span>Search</span><svg><use href="#glass"/></svg></button></form>
+<div id="results" hidden><div class="summary"><span id="count" role="status"></span><button id="close" aria-label="Close results">×</button></div><div id="matches"></div><a class="more" href="/search">Open full catalog search →</a></div></div>
+<div class="try">Try <button>Country Church</button><b>·</b><button>50021</button><b>·</b><button>Santa’s Workshop</button></div></div></div>
+<button id="snow" aria-label="Pause snowfall"><svg viewBox="0 0 24 24"><path d="M9 6v12m6-12v12"/></svg></button></section>
+<section class="wrap" id="collections"><div class="heading"><h2>Browse by collection</h2><a class="more" href="/collections">All collections <span>→</span></a></div>
+<div class="shelf">
+<a href="/pieces"><img src="/homepage/0-11.webp" alt="Christmas Lodge">Original Snow Village</a>
+<a href="/dickens-village"><img src="/homepage/1-4.webp" alt="Fleet and Strand Chophouse">Dickens’ Village</a>
+<a href="/christmas-in-the-city"><img src="/homepage/3-7.webp" alt="The Wescot">Christmas in the City</a>
+<a href="/north-pole-series"><img src="/homepage/2-14.webp" alt="Belle’s Ornament House">North Pole Series</a>
+</div></section>
+<section class="resources"><div class="wrap"><article><h2>What’s it worth?</h2><p>Start with the item number on the base. The figure to compare is the median eBay asking price across current active listings.</p><a class="more" href="{GUIDE_VALUES}">Explore the price guide →</a></article>
+<article><h2>Keep track of your village</h2><p>Print a checklist for your series and mark off each piece as you unpack it for the season.</p><a class="more" href="/checklists">Find your checklist →</a></article></div></section>
 """
     return layout(
-        "Snow Village Finder – Free Department 56 Village Catalog & Price Guide",
+        "Snow Village Finder | Department 56 Catalog & Price Guide",
         intro,
         "/",
         inner,
+        home=True,
     )
 
 
@@ -925,7 +871,7 @@ def render_collections(hub, counts, collections) -> str:
     lede = hub.get("description") or "Pick a Department 56 village to see every piece."
     inner = (
         page_banner(h1_from(hub), lede)
-        + '<div class="wrap">'
+        + '<div class="wrap content listing">'
         + card_grid(collections["lineGroups"], counts)
         + card_grid([{"label": "Inside Snow Village", "items": collections["snowVillage"]}], counts)
         + card_grid([{"label": "Snow Village Halloween", "items": collections["halloween"]}], counts)
@@ -945,9 +891,9 @@ def render_search(pieces, moments) -> str:
     line_html = "".join(
         f'<li><a href="/search?q={quote_plus(name)}">{e(name)}</a></li>' for name in lines
     )
-    lede = "Search all pieces by name, item number or line. Prices on the results are eBay asking prices, not sales."
-    inner = page_banner("Search Every Piece", lede) + """
-<div class="wrap">
+    lede = "Search Department 56 and Precious Moments by name, item number, or series. Results show median eBay asking prices when the catalog has them."
+    inner = page_banner("Find a piece", lede, "Catalog search", "/") + """
+<div class="wrap content listing">
 <form class="search" action="/search" method="get">
   <label class="visually-hidden" for="q">Search</label>
   <input id="q" name="q" type="search" placeholder="Search by name or item #">
@@ -1002,7 +948,7 @@ def render_about(hub, pieces, moments) -> str:
 <h1>About Snow Village Finder</h1>
 <p>A free, independent catalog for collectors of Department 56 village pieces. Snow Village Finder covers every Department 56 village line — Dickens' Village, Christmas in the City, North Pole, Alpine, Halloween, the licensed villages and more.</p>
 <p>This snapshot lists {len(pieces):,} Department 56 pieces in {lines} series values and {len(moments):,} Precious Moments figurines. Snow Village Finder is not affiliated with or endorsed by Department 56 or Enesco.</p>
-<p>eBay buttons use the eBay Partner Network. Prices shown on piece pages are asking prices from active listings, not sales.</p>
+<p>eBay buttons use the eBay Partner Network. Prices shown on piece pages are median eBay asking prices on active listings.</p>
 <p><a href="/pieces">Browse every piece</a> · <a href="/collections">Collections</a> · <a href="{GUIDE_VALUES}">Value guide</a></p>
 """
     return layout(hub["title"], hub.get("description") or "About Snow Village Finder", "/about", inner)
@@ -1016,7 +962,7 @@ def render_faq(hub, faqs) -> str:
         if href.startswith(WWW):
             href = href[len(WWW):] or "/"
         link = f' <a href="{e(href)}">Related page</a>' if href else ""
-        blocks.append(f"<h2>{e(item['q'])}</h2><p>{e(item['a'])}{link}</p>")
+        blocks.append(f"<h2>{e(item['q'])}</h2><p>{e(public_text(item['a']))}{link}</p>")
         entities.append({
             "@type": "Question",
             "name": item["q"],
@@ -1117,7 +1063,7 @@ def render_value_guide(hub, pieces, guide_by_id) -> str:
     linked = sum(1 for p in pieces if p["id"] in guide_by_id or p.get("valueGuide"))
     inner = page_banner(
         "What is my Department 56 Snow Village piece worth?",
-        "These figures are eBay asking prices on active listings in the catalog snapshot, not sold prices.",
+        "These figures are median eBay asking prices on active listings in the catalog snapshot.",
     ) + f"""
 <div class="wrap">
 <p>Shipping is excluded. Condition, the original box, and working lights change what a seller asks.</p>
@@ -1133,7 +1079,7 @@ def render_value_guide(hub, pieces, guide_by_id) -> str:
 <p><a href="/worth-snow-village">All Original Snow Village pieces with a median ask</a></p>
 </div>
 """
-    desc = "Original Snow Village eBay asking prices by era. These are asking prices on active listings, not sales."
+    desc = "Original Snow Village median eBay asking prices by era, from active listings."
     return layout(hub.get("title") or "Snow Village value guide", desc, "/snow-village-value-guide", inner)
 
 
@@ -1245,7 +1191,7 @@ def render_marks(hub, marks, moments) -> str:
 def render_pieces_index(hub, pieces) -> str:
     items = sorted(pieces, key=lambda p: p.get("sortName") or "")
     lede = hub.get("description") or "Every Department 56 village piece in this snapshot."
-    inner = page_banner(h1_from(hub), lede) + '<div class="wrap">' + piece_list(items, cards=False) + "</div>"
+    inner = page_banner(h1_from(hub), lede) + '<div class="wrap content listing">' + piece_list(items, cards=False) + "</div>"
     return layout(hub["title"], lede, "/pieces", inner)
 
 
@@ -1387,8 +1333,14 @@ def main() -> None:
     shutil.copy(STATIC / "photo-coming-soon-1x1.png", DIST / "assets" / "photo-coming-soon-1x1.png")
     shutil.copy(STATIC / "photo-coming-soon-16x9.png", DIST / "assets" / "photo-coming-soon-16x9.png")
     (DIST / "assets" / "site.css").write_text(CSS)
-    (DIST / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
-    (DIST / "_headers").write_text("/*\n  X-Robots-Tag: noindex, nofollow\n")
+    if NOINDEX:
+        (DIST / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
+        (DIST / "_headers").write_text("/*\n  X-Robots-Tag: noindex, nofollow, noarchive\n")
+    else:
+        (DIST / "robots.txt").write_text("User-agent: *\nAllow: /\n\nSitemap: https://www.snowvillagefinder.com/sitemap.xml\n")
+        (DIST / "_headers").write_text("")
+    if (STATIC / "homepage").is_dir():
+        shutil.copytree(STATIC / "homepage", DIST / "homepage", dirs_exist_ok=True)
 
     catalog = load_json("catalog.json")
     pm = load_json("precious-moments.json")
@@ -1531,15 +1483,19 @@ def main() -> None:
 
     # Self-check a known high-traffic URL and the noindex contract.
     doctor = (DIST / "piece-details/doctor-s-house-51438/r/rec7RJsAL5ubJv88I/index.html").read_text()
-    assert 'name="robots" content="noindex, nofollow"' in doctor
+    assert 'name="robots" content="noindex, nofollow, noarchive"' in doctor
     assert 'rel="canonical" href="https://www.snowvillagefinder.com/piece-details/doctor-s-house-51438/r/rec7RJsAL5ubJv88I"' in doctor
     assert 'rel="sponsored nofollow noopener"' in doctor
+    assert "campid=5339226795" in doctor
+    assert "customid=svf" in doctor
+    assert "G-T9VVFYNX2K" in doctor
     assert "Check current eBay prices" in doctor
-    assert "asking" in doctor.lower()
-    assert "not sales" in doctor.lower()
-    assert "median sale" not in doctor.lower()
+    assert "median eBay asking price" in doctor
+    assert "sold prices" not in doctor.lower()
     assert (DIST / "piece-details/christmas-carol-cemetery-set-of-3-6000601/r/recK2mNNGZKTQJFQK/index.html").exists()
-    assert (DIST / "robots.txt").read_text().strip().endswith("Disallow: /")
+    assert "Disallow: /" in (DIST / "robots.txt").read_text()
+    assert "noarchive" in (DIST / "_headers").read_text()
+    assert not any(path == "/values" or path.startswith("/values/") for path in written)
     if gaps:
         raise SystemExit(f"{len(gaps)} live URLs were not generated. See www/PARITY.md")
     print(f"wrote {len(written):,} pages, 0 sitemap gaps, {len(extras):,} extra catalog pages")
