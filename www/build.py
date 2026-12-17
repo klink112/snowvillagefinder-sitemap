@@ -98,6 +98,15 @@ def money_range(low, high) -> str | None:
     return left or right
 
 
+def asking_span(low, high) -> tuple[str, str] | None:
+    """Label a single ask as a price and a spread as a range."""
+    span = money_range(low, high)
+    if not span:
+        return None
+    label = "Asking range" if "–" in span else "Asking price"
+    return label, span
+
+
 def fmt_date(iso: str | None) -> str | None:
     if not iso:
         return None
@@ -615,7 +624,8 @@ def render_piece(piece: dict, guide_by_id: dict) -> str:
     status = piece.get("statusChip") or piece.get("status") or ""
     status_chip = f'<span class="tag navy">{e(status)}</span>' if status else ""
     median = money(piece.get("median"))
-    span = money_range(piece.get("low"), piece.get("high"))
+    span_pair = asking_span(piece.get("low"), piece.get("high"))
+    span_label, span = span_pair if span_pair else ("", "")
     checked = fmt_date(piece.get("marketUpdated"))
     listings = ""
     if piece.get("listings") not in (None, ""):
@@ -639,7 +649,7 @@ def render_piece(piece: dict, guide_by_id: dict) -> str:
         spec_row("Made", e(piece.get("made") or "")),
         spec_row("Original retail", e(f"${piece['retail']}") if piece.get("retail") else ""),
         spec_row("Median eBay asking price", e(median or "")),
-        spec_row("Asking range", e(span or "")),
+        spec_row(span_label, e(span or "")),
         spec_row("Asking prices checked", e(checked or "")),
         spec_row("Annual mark", e(piece.get("annualMark") or "")),
         spec_row("Official page", official),
@@ -688,8 +698,11 @@ def piece_card(piece: dict) -> str:
     median = money(piece.get("median"))
     if median:
         lines.append(f"Median asking price: {e(median)}")
-    elif money_range(piece.get("low"), piece.get("high")):
-        lines.append(f"Asking range: {e(money_range(piece.get('low'), piece.get('high')))}")
+    else:
+        span_pair = asking_span(piece.get("low"), piece.get("high"))
+        if span_pair:
+            label, span = span_pair
+            lines.append(f"{label}: {e(span)}")
     meta = "".join(f"<p>{line}</p>" for line in lines)
     ask, _sold = ebay_urls(piece)
     return (
@@ -994,6 +1007,19 @@ def render_collections(hub, counts, collections) -> str:
     return layout(hub["title"], lede, hub["path"], inner)
 
 
+EBAY_PHOTO_PREFIX = "https://i.ebayimg.com/images/g/"
+
+
+def search_photo(piece: dict) -> str:
+    """Compact eBay image path. Shopify and other hosts stay off the search index."""
+    photo = piece.get("photo") or ""
+    if "ebayimg.com" not in photo or "cdn.shopify.com" in photo:
+        return ""
+    if photo.startswith(EBAY_PHOTO_PREFIX):
+        return photo[len(EBAY_PHOTO_PREFIX):]
+    return photo
+
+
 def search_price(piece: dict) -> str:
     """Median ask only when the catalog has one and at least 3 active listings."""
     listings = piece.get("listings")
@@ -1009,9 +1035,9 @@ def search_price(piece: dict) -> str:
 def render_search(pieces, moments) -> str:
     index = []
     for piece in pieces:
-        index.append([piece["name"], piece.get("sku") or "", piece["path"], piece.get("series") or "", "", search_price(piece)])
+        index.append([piece["name"], piece.get("sku") or "", piece["path"], piece.get("series") or "", "", search_price(piece), search_photo(piece)])
     for piece in moments:
-        index.append([piece["name"], piece.get("sku") or "", piece["path"], "Precious Moments", piece.get("series") or "", search_price(piece)])
+        index.append([piece["name"], piece.get("sku") or "", piece["path"], "Precious Moments", piece.get("series") or "", search_price(piece), search_photo(piece)])
     (DIST / "assets").mkdir(parents=True, exist_ok=True)
     (DIST / "assets" / "search.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")))
     lines = {p["series"] for p in pieces if p.get("series") and p["series"] != "Unsorted"}
@@ -1069,13 +1095,23 @@ def render_search(pieces, moments) -> str:
     var skuHit = norm(row[1]) === q.replace(/^56/, "") && q.length > 6;
     return words.every(function (word) { return key.indexOf(word) !== -1 || skuHit; });
   }
+  var EBAY_PHOTO = "https://i.ebayimg.com/images/g/";
+  function photoSrc(token) {
+    if (!token || token.indexOf("cdn.shopify.com") !== -1) return "";
+    if (token.indexOf("http://") === 0 || token.indexOf("https://") === 0) {
+      return token.indexOf("ebayimg.com") === -1 ? "" : token;
+    }
+    return EBAY_PHOTO + token;
+  }
   function card(row) {
     var seriesName = row[4] || row[3];
     var sku = row[1] ? "<p>Item #" + esc(row[1]) + "</p>" : "";
     var series = seriesName ? "<p>" + esc(seriesName) + "</p>" : "";
     var price = row[5] ? "<p>Median asking price: " + esc(row[5]) + "</p>" : "";
     var href = esc(row[2]);
-    return "<article class='pcard'><h3><a href='" + href + "'>" + esc(row[0]) + "</a></h3>" +
+    var src = photoSrc(row[6]);
+    var photo = src ? "<a class='pcard-photo' href='" + href + "'><img src='" + esc(src) + "' alt='" + esc(row[0]) + "' loading='lazy' decoding='async' referrerpolicy='no-referrer'></a>" : "";
+    return "<article class='pcard'>" + photo + "<h3><a href='" + href + "'>" + esc(row[0]) + "</a></h3>" +
       sku + series + price + "<p class='pcard-actions'><a class='pill ghost' href='" + href + "'>Details</a></p></article>";
   }
   function render() {
@@ -1890,10 +1926,29 @@ def main() -> None:
     grammar = re.compile(r"\b1 pieces\b")
     grammar_hits = [str(page.relative_to(DIST)) for page in DIST.rglob("*.html") if grammar.search(page.read_text(errors="ignore"))]
     assert not grammar_hits, grammar_hits[:8]
+    lone_range = re.compile(r"Asking range: \$[0-9][0-9,]*(?:\.\d+)?(?![0-9,.]|–)")
+    lone_spec = re.compile(r"Asking range</dt><dd>\$[0-9][0-9,]*(?:\.\d+)?</dd>")
+    range_hits = []
+    for page in DIST.rglob("*.html"):
+        text = page.read_text(errors="ignore")
+        if lone_range.search(text) or lone_spec.search(text):
+            range_hits.append(str(page.relative_to(DIST)))
+            if len(range_hits) >= 8:
+                break
+    assert not range_hits, range_hits
+    harley = next(p for p in pieces if p.get("sku") == "4035585")
+    harley_html = (DIST / (harley["path"].strip("/") + ".html")).read_text()
+    assert "Asking price: $29" in harley_html or "Asking price</dt><dd>$29</dd>" in harley_html
+    assert "Asking range: $29" not in harley_html
     search_rows = json.loads((DIST / "assets" / "search.json").read_text())
     assert len(search_rows) == len(pieces) + len(moments)
     for piece, row in zip(pieces + moments, search_rows):
         assert row[5] == search_price(piece)
+        assert row[6] == search_photo(piece)
+        assert "cdn.shopify.com" not in row[6]
+        assert "shopify" not in row[6]
+    winter = [row for piece, row in zip(pieces, search_rows) if piece.get("series") == "Winter Silhouette"]
+    assert len(winter) == 40 and all(row[6] for row in winter)
     assert any(row[5] for row in search_rows)
     assert any(not row[5] for row in search_rows)
     home_css = (DIST / "homepage" / "style.css").read_text()
