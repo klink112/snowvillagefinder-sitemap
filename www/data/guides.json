@@ -1,0 +1,779 @@
+{
+  "snow-village-christmas-checklist": [
+    {
+      "order": 0,
+      "step": 0,
+      "type": "Short answer",
+      "title": "Short answer",
+      "body": "Pick a safe spot, unpack on a soft surface, check every cord and bulb, add height and accessories, and repack in the original boxes when the season ends."
+    },
+    {
+      "order": 10,
+      "step": 1,
+      "type": "Step",
+      "title": "Step 1 \u00b7 Before you unpack",
+      "body": "Three quick decisions make setup go smoothly."
+    },
+    {
+      "order": 11,
+      "step": 1,
+      "type": "Tip",
+      "title": "Pick your spot",
+      "body": "A sturdy, level surface away from heat vents, fireplaces, and direct sunlight, where pets and small kids can't easily knock things over."
+    },
+    {
+      "order": 12,
+      "step": 1,
+      "type": "Tip",
+      "title": "Measure the space",
+      "body": "A quick sketch of where the buildings will go saves a lot of moving things back and forth."
+    },
+    {
+      "order": 13,
+      "step": 1,
+      "type": "Tip",
+      "title": "Plan your power",
+      "body": "Find your outlets and count the cords you'll need. A switched power strip or a timer turns everything on and off at once."
+    },
+    {
+      "order": 20,
+      "step": 2,
+      "type": "Step",
+      "title": "Step 2 \u00b7 Unpacking",
+      "body": "Work on a soft surface, like a towel or blanket on a table."
+    },
+    {
+      "order": 21,
+      "step": 2,
+      "type": "Tip",
+      "title": "Lift from the base",
+      "body": "Never lift by chimneys, signs, or other delicate parts."
+    },
+    {
+      "order": 22,
+      "step": 2,
+      "type": "Tip",
+      "title": "Check each piece",
+      "body": "Look for chips or loose parts before it goes on display. A small repair is easier now than mid-season."
+    },
+    {
+      "order": 23,
+      "step": 2,
+      "type": "Tip",
+      "title": "Keep boxes together",
+      "body": "Keep boxes and sleeves together and labeled. Original boxes matter if you ever sell."
+    },
+    {
+      "order": 30,
+      "step": 3,
+      "type": "Step",
+      "title": "Step 3 \u00b7 Lighting",
+      "body": "Inspect cords and bulbs for fraying, cracks, or loose connections. Replace anything damaged instead of using it."
+    },
+    {
+      "order": 31,
+      "step": 3,
+      "type": "Tip",
+      "title": "Use the right bulbs",
+      "body": "If you aren't sure, check the existing bulb or the box."
+    },
+    {
+      "order": 32,
+      "step": 3,
+      "type": "Tip",
+      "title": "Don't overload",
+      "body": "Don't overload outlets or power strips, and keep cords away from water and walkways."
+    },
+    {
+      "order": 33,
+      "step": 3,
+      "type": "Tip",
+      "title": "Lights off at night",
+      "body": "Turn lights off when you go to bed or leave the house."
+    },
+    {
+      "order": 40,
+      "step": 4,
+      "type": "Step",
+      "title": "Step 4 \u00b7 Display ideas",
+      "body": "A few simple touches make the scene come alive."
+    },
+    {
+      "order": 41,
+      "step": 4,
+      "type": "Tip",
+      "title": "Add height",
+      "body": "Risers, books, or foam blocks under a snow blanket give the scene depth."
+    },
+    {
+      "order": 42,
+      "step": 4,
+      "type": "Tip",
+      "title": "Group by theme",
+      "body": "Main street, churches, homes, and businesses make natural little neighborhoods."
+    },
+    {
+      "order": 43,
+      "step": 4,
+      "type": "Tip",
+      "title": "Leave room for accessories",
+      "body": "Figures, trees, and fences bring the scene to life."
+    },
+    {
+      "order": 44,
+      "step": 4,
+      "type": "Tip",
+      "title": "Hide the cords",
+      "body": "Tuck cords under the snow blanket or behind buildings."
+    },
+    {
+      "order": 50,
+      "step": 5,
+      "type": "Step",
+      "title": "Step 5 \u00b7 When the season ends",
+      "body": "Let bulbs cool before you unplug and handle anything."
+    },
+    {
+      "order": 51,
+      "step": 5,
+      "type": "Tip",
+      "title": "Dust gently",
+      "body": "Use a soft brush before packing."
+    },
+    {
+      "order": 52,
+      "step": 5,
+      "type": "Tip",
+      "title": "Repack and store",
+      "body": "Use the original foam boxes if you have them, and store in a cool, dry place. Avoid damp basements and hot attics."
+    },
+    {
+      "order": 60,
+      "step": 6,
+      "type": "Section",
+      "title": "Share your village",
+      "body": "Snap a photo of your favorite pieces and submit it on any piece page to help other collectors."
+    }
+  ],
+  "snow-village-history": [
+    {
+      "order": 0,
+      "step": 0,
+      "type": "Short answer",
+      "title": "Short answer",
+      "body": "The Original Snow Village began in 1976 with six lighted ceramic buildings. Department 56 retired them in 1979, and that turned the line into a collectible."
+    },
+    {
+      "order": 10,
+      "step": 1,
+      "type": "Section",
+      "title": "A Christmas drive that started it all",
+      "body": "Department 56 says friends driving to dinner one Christmas evening saw an old river town lit up for the holidays."
+    },
+    {
+      "order": 11,
+      "step": 1,
+      "type": "Section",
+      "title": "Where the name came from",
+      "body": "Department 56 started inside Bachman's, a Minneapolis florist that numbered its departments. Its wholesale gift imports division was number 56, and the name stuck."
+    },
+    {
+      "order": 20,
+      "step": 2,
+      "type": "Section",
+      "title": "1976: The Original Six",
+      "body": "Mountain Lodge, Gabled Cottage, The Inn, Country Church, Steepled Church, and Small Chalet, item numbers 50013 through 50062. All six retired in 1979."
+    },
+    {
+      "order": 21,
+      "step": 2,
+      "type": "Section",
+      "title": "1977\u20131978: The first additions",
+      "body": "1977 brought the Mansion and Victorian House. 1978 added Cape Cod, General Store, Homestead, Nantucket, Skating Rink and Duck Pond, and Small Double Trees."
+    },
+    {
+      "order": 30,
+      "step": 3,
+      "type": "Section",
+      "title": "1979: Snow Village becomes collectible",
+      "body": "Department 56 retired the first buildings to make room for new designs. Those retirements turned the early pieces, and everything after them, into something collectors hunt."
+    },
+    {
+      "order": 31,
+      "step": 3,
+      "type": "Section",
+      "title": "1979's hard-to-find trio",
+      "body": "Mission Church, Adobe House, and Mobile Home arrived in 1979 and retired in 1980."
+    },
+    {
+      "order": 32,
+      "step": 3,
+      "type": "Section",
+      "title": "Bottom inscriptions begin",
+      "body": "Also in 1979, Department 56 began inscribing the bottoms of lit buildings so collectors could tell them apart from copies."
+    },
+    {
+      "order": 40,
+      "step": 4,
+      "type": "Section",
+      "title": "Growing through the decades",
+      "body": "From six buildings, Snow Village grew into a town of diners, firehouses, churches, shops, and homes. The catalog shows the fastest growth in the 2000s and 2010s."
+    },
+    {
+      "order": 41,
+      "step": 4,
+      "type": "Section",
+      "title": "2016: The 40th anniversary",
+      "body": "Department 56 marked its 40th anniversary in 2016. Snow Village got an Anniversary Gazebo and a Letter To Santa accessory that year."
+    },
+    {
+      "order": 50,
+      "step": 5,
+      "type": "Section",
+      "title": "By the numbers",
+      "body": "Catalog entries by decade introduced (as of October 2026): 1970s 32, 1980s 165, 1990s 243, 2000s 325, 2010s 296, 2020s so far 152, plus 1 with no recorded year."
+    },
+    {
+      "order": 51,
+      "step": 5,
+      "type": "Section",
+      "title": "Status today",
+      "body": "Retired 1,089, Current 97, Limited Edition 57, out of 1,247 catalog entries as of November 2026."
+    },
+    {
+      "order": 60,
+      "step": 6,
+      "type": "Section",
+      "title": "Bring a bit of history home",
+      "body": "You don't need an Original Six piece to honor 1976. A small vintage corner with a church, a cottage, and a snowy lodge brings back the feel."
+    }
+  ],
+  "how-to-display-snow-village": [
+    {
+      "order": 0,
+      "step": 0,
+      "type": "Short answer",
+      "title": "Short answer",
+      "body": "Pick a sturdy, level spot, plan your power, run cords before the houses go down, and add height so every piece can be seen."
+    },
+    {
+      "order": 10,
+      "step": 1,
+      "type": "Step",
+      "title": "Step 1 \u00b7 Before you unpack",
+      "body": "A bit of planning makes setup easier and keeps your pieces safe for years."
+    },
+    {
+      "order": 11,
+      "step": 1,
+      "type": "Tip",
+      "title": "Pick your spot first",
+      "body": "Choose a sturdy, level surface away from heat vents, fireplaces, and direct sunlight, and out of reach of pets and small kids."
+    },
+    {
+      "order": 12,
+      "step": 1,
+      "type": "Tip",
+      "title": "Measure and sketch",
+      "body": "A rough drawing of where the houses, the main road, and the open spaces will go saves a lot of shuffling later."
+    },
+    {
+      "order": 13,
+      "step": 1,
+      "type": "Tip",
+      "title": "Choose a layout style",
+      "body": "A flat-back layout sits against a wall or mantel, with cords out the back. An island layout looks good from every side, with power strips hidden in the middle."
+    },
+    {
+      "order": 14,
+      "step": 1,
+      "type": "Tip",
+      "title": "Plan your power",
+      "body": "Count your lighted pieces and find your outlets. A switched power strip or a timer turns the whole town on and off at once."
+    },
+    {
+      "order": 20,
+      "step": 2,
+      "type": "Step",
+      "title": "Step 2 \u00b7 Unpack safely",
+      "body": "Work on a soft surface, like a towel or blanket on a table."
+    },
+    {
+      "order": 21,
+      "step": 2,
+      "type": "Tip",
+      "title": "Lift from the base",
+      "body": "Lift each piece from the base, never by a chimney, sign, or steeple."
+    },
+    {
+      "order": 22,
+      "step": 2,
+      "type": "Tip",
+      "title": "Check for damage",
+      "body": "Look for chips or loose parts before anything goes on display. It's easier to fix a piece now than in mid-December."
+    },
+    {
+      "order": 23,
+      "step": 2,
+      "type": "Tip",
+      "title": "Keep boxes together",
+      "body": "Keep boxes and sleeves together and labeled. You'll be glad in January, and original boxes matter if you ever sell."
+    },
+    {
+      "order": 30,
+      "step": 3,
+      "type": "Step",
+      "title": "Step 3 \u00b7 Light it safely",
+      "body": "Inspect cords and bulbs for fraying, cracks, or loose connections, and replace anything damaged."
+    },
+    {
+      "order": 31,
+      "step": 3,
+      "type": "Tip",
+      "title": "Use the right bulb",
+      "body": "If you're not sure which bulb a piece takes, match the existing bulb or check the box."
+    },
+    {
+      "order": 32,
+      "step": 3,
+      "type": "Tip",
+      "title": "Run cords first",
+      "body": "Pros often place cords before setting the buildings. An extension cord run right under where each house will sit puts every plug close by."
+    },
+    {
+      "order": 33,
+      "step": 3,
+      "type": "Tip",
+      "title": "Stay safe",
+      "body": "Don't overload outlets or power strips, keep cords away from water and walkways, and turn the lights off at bedtime or when you leave."
+    },
+    {
+      "order": 40,
+      "step": 4,
+      "type": "Step",
+      "title": "Step 4 \u00b7 Build the scene",
+      "body": "Hide cords under the snow blanket, behind buildings, or inside the platform."
+    },
+    {
+      "order": 41,
+      "step": 4,
+      "type": "Tip",
+      "title": "Add height",
+      "body": "Risers, books, or foam blocks under a snow blanket add depth and make sure every house can be seen, not just the ones in front."
+    },
+    {
+      "order": 42,
+      "step": 4,
+      "type": "Tip",
+      "title": "Try carved foam",
+      "body": "Many builders shape hills, rock walls, stairs, and streets from foam board, then paint it and add snow. Building in sections makes it easier to store and grow."
+    },
+    {
+      "order": 43,
+      "step": 4,
+      "type": "Tip",
+      "title": "Make little neighborhoods",
+      "body": "Group Main Street shops, churches, homes, and a school or firehouse. Snow Village's mid-century, small-town look suits a main road through the middle."
+    },
+    {
+      "order": 44,
+      "step": 4,
+      "type": "Tip",
+      "title": "Leave room for accessories",
+      "body": "Figures, trees, fences, and vehicles bring the scene to life. A few people shoveling a walk do more than another building would."
+    },
+    {
+      "order": 45,
+      "step": 4,
+      "type": "Tip",
+      "title": "Add a train",
+      "body": "Plenty of collectors run a train around or through the village. Leave enough clearance for the track, and keep cords away from it."
+    },
+    {
+      "order": 50,
+      "step": 5,
+      "type": "Step",
+      "title": "Step 5 \u00b7 Learn from the pros",
+      "body": "If you want to go beyond a snow blanket, these builders share their work online."
+    },
+    {
+      "order": 51,
+      "step": 5,
+      "type": "Tip",
+      "title": "Stephen Pepin, Showcase Displays",
+      "body": "Building Department 56 displays since 2002, he carves foam platforms sold in 16-inch-deep sections and writes the Village Workshop column for Village D-Lights."
+    },
+    {
+      "order": 52,
+      "step": 5,
+      "type": "Tip",
+      "title": "Dave Hohman, YouTube",
+      "body": "Time-lapse videos of a big basement Christmas village built around Lionel trains. Great for big-layout ideas."
+    },
+    {
+      "order": 53,
+      "step": 5,
+      "type": "Tip",
+      "title": "Kelley Does Stuff, YouTube",
+      "body": "Friendly setup-with-me videos of her Department 56 villages, including foam platforms and threading cords before the buildings go on."
+    },
+    {
+      "order": 54,
+      "step": 5,
+      "type": "Tip",
+      "title": "Roger J. Beauregard, Creative Villages",
+      "body": "He has built village displays for Department 56 stores in New England and taught classes on hiding wires and building walls and stairways."
+    },
+    {
+      "order": 60,
+      "step": 6,
+      "type": "Step",
+      "title": "Step 6 \u00b7 Pack up for next year",
+      "body": "When the season ends, let bulbs cool before you unplug and handle anything."
+    },
+    {
+      "order": 61,
+      "step": 6,
+      "type": "Tip",
+      "title": "Dust and repack",
+      "body": "Dust gently with a soft brush, then repack in the original foam boxes if you have them."
+    },
+    {
+      "order": 62,
+      "step": 6,
+      "type": "Tip",
+      "title": "Store cool and dry",
+      "body": "Store pieces in a cool, dry place. Avoid damp basements and hot attics."
+    },
+    {
+      "order": 63,
+      "step": 6,
+      "type": "Tip",
+      "title": "Photograph your layout",
+      "body": "Take a photo of your layout before you take it down. Next year's setup goes much faster."
+    },
+    {
+      "order": 70,
+      "step": 7,
+      "type": "Section",
+      "title": "Share your village",
+      "body": "Snap a photo of your favorite pieces and submit it on any piece page to help other collectors."
+    }
+  ],
+  "faq": [
+    {
+      "order": 10,
+      "step": 1,
+      "type": "Section",
+      "title": "What is the Original Snow Village?",
+      "body": "Department 56's line of hand-painted, lighted ceramic village buildings. It started in 1976 with six pieces, all retired in 1979, and the line is still growing."
+    },
+    {
+      "order": 20,
+      "step": 2,
+      "type": "Section",
+      "title": "What does \u201cRetired\u201d mean?",
+      "body": "Department 56 has stopped making the piece, so the secondary market is usually the place to look. In our catalog, Year retired is the year production ended."
+    },
+    {
+      "order": 30,
+      "step": 3,
+      "type": "Section",
+      "title": "What does \u201cLimited Edition\u201d mean here?",
+      "body": "We use it for pieces made in a limited quantity or for a limited time, like a numbered run or an event or exclusive piece. Notes give details when we have them."
+    },
+    {
+      "order": 40,
+      "step": 4,
+      "type": "Section",
+      "title": "What's the item number, and where is it?",
+      "body": "Department 56's catalog number for a piece, like 50013 (5001-3) for Mountain Lodge. Look on the box label or the bottom, then type it into the search."
+    },
+    {
+      "order": 41,
+      "step": 4,
+      "type": "Section",
+      "title": "Is the year on the bottom the release year?",
+      "body": "Usually it's the copyright year, which isn't always the year a piece was introduced. Check the Year introduced field in the catalog to be sure."
+    },
+    {
+      "order": 50,
+      "step": 5,
+      "type": "Section",
+      "title": "Why do some pieces say Village Accessories, Dickens, Heritage, or New England?",
+      "body": "Some accessories like trees, lights, figures, and fences are sold for all Department 56 villages. We include them because many Snow Village collectors use them."
+    },
+    {
+      "order": 60,
+      "step": 6,
+      "type": "Section",
+      "title": "How do I find rare or valuable pieces?",
+      "body": "Look for early retirements (1976 through the 1980s), short runs, or Limited Edition status. Condition and the original box matter, so check recent eBay sold listings."
+    },
+    {
+      "order": 70,
+      "step": 7,
+      "type": "Section",
+      "title": "I found a missing piece or an error",
+      "body": "Send the piece name, item number, and what needs fixing through our feedback form. A photo of the bottom or the box label helps a lot."
+    },
+    {
+      "order": 80,
+      "step": 8,
+      "type": "Section",
+      "title": "Is Snow Village Finder affiliated with Department 56?",
+      "body": "No. We're an independent fan and collector project, not affiliated with or endorsed by Department 56 or Enesco."
+    }
+  ],
+  "snow-village-value-guide": [
+    {
+      "order": 0,
+      "step": 0,
+      "type": "Short answer",
+      "title": "Short answer",
+      "body": "Check recent eBay sold prices for your item number. A piece is worth what buyers are actually paying right now, not what a book or an asking price says."
+    },
+    {
+      "order": 10,
+      "step": 1,
+      "type": "Step",
+      "title": "Step 1 \u00b7 Identify the piece",
+      "body": "You need to know exactly what you have before you can look up a value. Start with the bottom stamp, the item number, and the box."
+    },
+    {
+      "order": 11,
+      "step": 1,
+      "type": "Tip",
+      "title": "Check the bottom stamp",
+      "body": "Most pieces have a stamp or label underneath with the name, a copyright year, and Department 56 branding. The copyright year isn't always the release year, so treat it as a clue."
+    },
+    {
+      "order": 12,
+      "step": 1,
+      "type": "Tip",
+      "title": "Find the item number",
+      "body": "It's the most reliable way to identify a piece. Look on the bottom, the box end, or a sticker, then search it on Snow Village Finder."
+    },
+    {
+      "order": 13,
+      "step": 1,
+      "type": "Tip",
+      "title": "Keep the box and sleeve",
+      "body": "Many pieces came in a fitted foam box inside a printed sleeve that lists the name and item number. Keep both: they help with identification and with value."
+    },
+    {
+      "order": 14,
+      "step": 1,
+      "type": "Tip",
+      "title": "No markings?",
+      "body": "Browse the A\u2013Z index and compare photos and descriptions. Many pieces look alike, so check small details like signs, chimneys, figures, and colors."
+    },
+    {
+      "order": 20,
+      "step": 2,
+      "type": "Step",
+      "title": "Step 2 \u00b7 Understand what affects value",
+      "body": "These are the factors collectors and buyers usually look at. How much each one matters depends on the piece."
+    },
+    {
+      "order": 21,
+      "step": 2,
+      "type": "Tip",
+      "title": "Retired vs. current",
+      "body": "Current pieces can still be bought new, which limits resale prices. Retired pieces are no longer made, but demand matters just as much as supply."
+    },
+    {
+      "order": 22,
+      "step": 2,
+      "type": "Tip",
+      "title": "Original box and sleeve",
+      "body": "Many buyers pay more for a complete piece with its original foam box and sleeve. A missing or damaged sleeve can lower the price."
+    },
+    {
+      "order": 23,
+      "step": 2,
+      "type": "Tip",
+      "title": "Condition",
+      "body": "Look closely for chips, cracks, glue repairs, paint rubs, fading, and missing signs, figures, or trees. Small flaws count, so photograph them honestly if you sell."
+    },
+    {
+      "order": 24,
+      "step": 2,
+      "type": "Tip",
+      "title": "Light cord",
+      "body": "Lighted pieces usually came with a cord and bulb, and buyers like knowing a piece lights up. A missing cord is easy to replace, but mention it."
+    },
+    {
+      "order": 25,
+      "step": 2,
+      "type": "Tip",
+      "title": "First editions and variations",
+      "body": "Some pieces were made in early versions or variations that collectors look for. Compare carefully against reliable references and sold listings before you claim one."
+    },
+    {
+      "order": 26,
+      "step": 2,
+      "type": "Tip",
+      "title": "Limited editions and exclusives",
+      "body": "Limited runs and pieces sold only through certain retailers or events may sell differently. Look for numbering, certificates, or special markings on the box."
+    },
+    {
+      "order": 30,
+      "step": 3,
+      "type": "Step",
+      "title": "Step 3 \u00b7 Check eBay sold listings",
+      "body": "This step matters more than any other. An asking price is just a hope; a sold price is a real sale."
+    },
+    {
+      "order": 31,
+      "step": 3,
+      "type": "Tip",
+      "title": "Search the name and item number",
+      "body": "Search eBay for the piece name and item number. Every piece page on Snow Village Finder has a Find on eBay link to get you started."
+    },
+    {
+      "order": 32,
+      "step": 3,
+      "type": "Tip",
+      "title": "Turn on Sold Items",
+      "body": "On desktop, the Sold Items filter is with the filters on the left side. In the eBay app, look under Filter."
+    },
+    {
+      "order": 33,
+      "step": 3,
+      "type": "Tip",
+      "title": "Compare several recent sales",
+      "body": "Look at several recent sales, not just one, and compare condition, box, and accessories to your piece. Ignore a single very high or very low sale."
+    },
+    {
+      "order": 34,
+      "step": 3,
+      "type": "Tip",
+      "title": "Watch the shipping",
+      "body": "A low price with high shipping and a high price with free shipping can come out about the same."
+    },
+    {
+      "order": 35,
+      "step": 3,
+      "type": "Tip",
+      "title": "No recent sales?",
+      "body": "The piece may simply not trade often. That doesn't automatically mean it's rare or valuable."
+    },
+    {
+      "order": 40,
+      "step": 4,
+      "type": "Step",
+      "title": "Step 4 \u00b7 Choose where to sell",
+      "body": "Whichever you pick, pack carefully. Use the original foam box if you have it, with plenty of padding around it."
+    },
+    {
+      "order": 41,
+      "step": 4,
+      "type": "Tip",
+      "title": "eBay",
+      "body": "Lots of buyers, and you can see what similar pieces sold for. Fees and careful packing are part of the deal."
+    },
+    {
+      "order": 42,
+      "step": 4,
+      "type": "Tip",
+      "title": "Collector Facebook groups",
+      "body": "Good for reaching serious Snow Village collectors. Read each group's rules first."
+    },
+    {
+      "order": 43,
+      "step": 4,
+      "type": "Tip",
+      "title": "Local options",
+      "body": "Consignment shops, estate sales, antique malls, and local marketplace apps let you skip shipping, a real plus for fragile ceramic pieces."
+    },
+    {
+      "order": 44,
+      "step": 4,
+      "type": "Tip",
+      "title": "Collector clubs and swap meets",
+      "body": "You'll find knowledgeable buyers, and it's a nice way to meet other collectors."
+    },
+    {
+      "order": 50,
+      "step": 5,
+      "type": "Section",
+      "title": "Help improve the catalog",
+      "body": "Have a piece in hand? Submit photos on any piece page to help other collectors identify their villages. It's free."
+    }
+  ],
+  "about": [
+    {
+      "order": 10,
+      "step": 1,
+      "type": "Section",
+      "title": "What it is",
+      "body": "A free, searchable catalog of Department 56 village pieces across every line \u2014 from the Original Snow Village and Dickens' Village to Christmas in the City, North Pole, Halloween and the licensed villages \u2014 built for collectors, whether you've set up since the 1970s or just found your first piece."
+    },
+    {
+      "order": 20,
+      "step": 2,
+      "type": "Section",
+      "title": "What you can do here",
+      "body": "Figure out which pieces you own, find the ones still missing from your collection, and see whether a piece is current or retired."
+    },
+    {
+      "order": 30,
+      "step": 3,
+      "type": "Section",
+      "title": "What's in the catalog",
+      "body": "Pieces from 72 Department 56 village lines, from the original six Snow Village buildings of 1976 to today's releases, each with name, series, years introduced and retired, status, item number, and notes where we have them."
+    },
+    {
+      "order": 40,
+      "step": 4,
+      "type": "Section",
+      "title": "Where the information comes from",
+      "body": "Department 56's published product and retirement information, and other collector and retailer references."
+    },
+    {
+      "order": 50,
+      "step": 5,
+      "type": "Section",
+      "title": "The fine print",
+      "body": "Independent; not affiliated with or endorsed by Department 56 or Enesco. Some links, like eBay, may be affiliate links that help keep the site free at no extra cost to you."
+    }
+  ],
+  "related-guides": [
+    {
+      "order": 10,
+      "step": null,
+      "type": "Related guide",
+      "title": "What is my piece worth?",
+      "body": "Identify your piece, judge its condition honestly, and check real eBay sold prices."
+    },
+    {
+      "order": 20,
+      "step": null,
+      "type": "Related guide",
+      "title": "How to display Snow Village",
+      "body": "Layout, lighting, risers, and carved foam, plus display builders worth following."
+    },
+    {
+      "order": 30,
+      "step": null,
+      "type": "Related guide",
+      "title": "Christmas setup checklist",
+      "body": "A quick list for unpacking, lighting, and packing up safely."
+    },
+    {
+      "order": 40,
+      "step": null,
+      "type": "Related guide",
+      "title": "Snow Village history",
+      "body": "From six little buildings in 1976 to a village of hundreds."
+    },
+    {
+      "order": 50,
+      "step": null,
+      "type": "Related guide",
+      "title": "Collector FAQ",
+      "body": "Retired pieces, limited editions, item numbers, and more."
+    }
+  ]
+}
