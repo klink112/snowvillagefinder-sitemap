@@ -78,6 +78,10 @@ def load_json(name):
     return json.loads((DATA / name).read_text())
 
 
+def piece_count(n: int) -> str:
+    return f"{n:,} piece" if n == 1 else f"{n:,} pieces"
+
+
 def money(value) -> str | None:
     if value is None or value == "":
         return None
@@ -396,9 +400,9 @@ def shell(title: str, description: str, path: str, body: str, json_ld: list | No
     desc = public_text(re.sub(r"\s+", " ", description).strip())
     credit = "Preview by Red Clay Local" if NOINDEX else "Built by Red Clay Local"
     robots = "noindex, nofollow, noarchive" if NOINDEX else "index, follow"
-    sheets = '<link rel="stylesheet" href="/homepage/style.css?v=8">'
+    sheets = '<link rel="stylesheet" href="/homepage/style.css?v=9">'
     if not home:
-        sheets += '<link rel="stylesheet" href="/homepage/inside.css?v=3">'
+        sheets += '<link rel="stylesheet" href="/homepage/inside.css?v=4">'
     script = "/homepage/home.js" if home else "/homepage/inside.js"
     return f"""<!doctype html>
 <html lang="en">
@@ -702,7 +706,7 @@ def piece_list(items: list[dict], heading: str | None = None, cards: bool = True
     head = f"<h2>{e(heading)}</h2>" if heading else ""
     if not items:
         return head + "<p>No pieces in the catalog match this list.</p>"
-    note = f'<p class="count">{len(items):,} pieces. Prices are median eBay asking prices on active listings.</p>'
+    note = f'<p class="count">{piece_count(len(items))}. Prices are median eBay asking prices on active listings.</p>'
     if cards and len(items) <= card_limit:
         body = '<div class="piece-grid">' + "".join(piece_card(p) for p in items) + "</div>"
     else:
@@ -886,7 +890,7 @@ def card_grid(groups: list[dict], counts: dict[str, int]) -> str:
             count = counts.get(item["href"])
             if item.get("href") == "/original-snow-village":
                 count = counts.get("series:Snow Village", count)
-            count_bit = f"{count:,} pieces" if count is not None else "Open"
+            count_bit = piece_count(count) if count is not None else "Open"
             years = f" · {e(item['years'])}" if item.get("years") else ""
             img = ""
             if item.get("img"):
@@ -990,12 +994,24 @@ def render_collections(hub, counts, collections) -> str:
     return layout(hub["title"], lede, hub["path"], inner)
 
 
+def search_price(piece: dict) -> str:
+    """Median ask only when the catalog has one and at least 3 active listings."""
+    listings = piece.get("listings")
+    try:
+        count = int(listings)
+    except (TypeError, ValueError):
+        return ""
+    if count < 3:
+        return ""
+    return money(piece.get("median")) or ""
+
+
 def render_search(pieces, moments) -> str:
     index = []
     for piece in pieces:
-        index.append([piece["name"], piece.get("sku") or "", piece["path"], piece.get("series") or "", ""])
+        index.append([piece["name"], piece.get("sku") or "", piece["path"], piece.get("series") or "", "", search_price(piece)])
     for piece in moments:
-        index.append([piece["name"], piece.get("sku") or "", piece["path"], "Precious Moments", piece.get("series") or ""])
+        index.append([piece["name"], piece.get("sku") or "", piece["path"], "Precious Moments", piece.get("series") or "", search_price(piece)])
     (DIST / "assets").mkdir(parents=True, exist_ok=True)
     (DIST / "assets" / "search.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")))
     lines = {p["series"] for p in pieces if p.get("series") and p["series"] != "Unsorted"}
@@ -1057,9 +1073,10 @@ def render_search(pieces, moments) -> str:
     var seriesName = row[4] || row[3];
     var sku = row[1] ? "<p>Item #" + esc(row[1]) + "</p>" : "";
     var series = seriesName ? "<p>" + esc(seriesName) + "</p>" : "";
+    var price = row[5] ? "<p>Median asking price: " + esc(row[5]) + "</p>" : "";
     var href = esc(row[2]);
     return "<article class='pcard'><h3><a href='" + href + "'>" + esc(row[0]) + "</a></h3>" +
-      sku + series + "<p class='pcard-actions'><a class='pill ghost' href='" + href + "'>Details</a></p></article>";
+      sku + series + price + "<p class='pcard-actions'><a class='pill ghost' href='" + href + "'>Details</a></p></article>";
   }
   function render() {
     var q = query();
@@ -1269,7 +1286,7 @@ def render_value_guide(hub, pieces, guide_by_id) -> str:
 </table>
 <h2>Highest median asks in Original Snow Village</h2>
 <ul>{top_html}</ul>
-<p>{linked:,} pieces also have a page on the <a href="{GUIDE_VALUES}">Snow Village value guide</a>. Each piece page links to its guide page when one exists.</p>
+<p>{piece_count(linked)} also have a page on the <a href="{GUIDE_VALUES}">Snow Village value guide</a>. Each piece page links to its guide page when one exists.</p>
 <p><a href="/worth-snow-village">All Original Snow Village pieces with a median ask</a></p>
 </div>
 """
@@ -1870,6 +1887,15 @@ def main() -> None:
     assert 'class="az-nav"' in az
     assert 'href="/a-z-index-a-f" aria-current="page"' in az
     assert 'href="/a-z-index-g-m"' in az and 'href="/a-z-index-t-z"' in az
+    grammar = re.compile(r"\b1 pieces\b")
+    grammar_hits = [str(page.relative_to(DIST)) for page in DIST.rglob("*.html") if grammar.search(page.read_text(errors="ignore"))]
+    assert not grammar_hits, grammar_hits[:8]
+    search_rows = json.loads((DIST / "assets" / "search.json").read_text())
+    assert len(search_rows) == len(pieces) + len(moments)
+    for piece, row in zip(pieces + moments, search_rows):
+        assert row[5] == search_price(piece)
+    assert any(row[5] for row in search_rows)
+    assert any(not row[5] for row in search_rows)
     home_css = (DIST / "homepage" / "style.css").read_text()
     assert ".skip,.visually-hidden" in home_css
     assert "z-index:20" in home_css and "z-index:10" in home_css
