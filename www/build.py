@@ -396,9 +396,9 @@ def shell(title: str, description: str, path: str, body: str, json_ld: list | No
     desc = public_text(re.sub(r"\s+", " ", description).strip())
     credit = "Preview by Red Clay Local" if NOINDEX else "Built by Red Clay Local"
     robots = "noindex, nofollow, noarchive" if NOINDEX else "index, follow"
-    sheets = '<link rel="stylesheet" href="/homepage/style.css?v=7">'
+    sheets = '<link rel="stylesheet" href="/homepage/style.css?v=8">'
     if not home:
-        sheets += '<link rel="stylesheet" href="/homepage/inside.css?v=2">'
+        sheets += '<link rel="stylesheet" href="/homepage/inside.css?v=3">'
     script = "/homepage/home.js" if home else "/homepage/inside.js"
     return f"""<!doctype html>
 <html lang="en">
@@ -517,7 +517,7 @@ def ebay_buttons(piece: dict) -> str:
         f'<p class="actions"><a class="pill" href="{href_attr(ask)}" {REL} target="_blank">'
         "Check current eBay prices</a>"
         f'<a class="pill ghost" href="{href_attr(sold)}" {REL} target="_blank">'
-        "See completed eBay listings</a>{worth}</p>"
+        f"See completed eBay listings</a>{worth}</p>"
     )
 
 
@@ -825,6 +825,24 @@ def sections_for(hub: dict, items: list[dict], fields: dict) -> list[tuple[str, 
     return unique
 
 
+AZ_RANGES = (
+    ("/a-z-index-a-f", "A–F"),
+    ("/a-z-index-g-m", "G–M"),
+    ("/a-z-index-n-s", "N–S"),
+    ("/a-z-index-t-z", "T–Z"),
+)
+
+
+def az_switcher(path: str) -> str:
+    if path not in {href for href, _label in AZ_RANGES}:
+        return ""
+    links = []
+    for href, label in AZ_RANGES:
+        current = ' aria-current="page"' if href == path else ""
+        links.append(f'<a href="{href}"{current}>{label}</a>')
+    return '<nav class="az-nav" aria-label="A to Z letter ranges">' + "".join(links) + "</nav>"
+
+
 def h1_from(hub: dict) -> str:
     title = hub.get("title") or hub["path"]
     title = re.split(r"\s+\|\s+", title)[0].strip()
@@ -850,7 +868,13 @@ def render_list_page(hub: dict, sections: list[tuple[str, list[dict]]]) -> str:
             blocks.append(piece_list(items, label, card_limit=card_limit))
     if not blocks:
         blocks.append("<p>No catalog filter is published for this page.</p>")
-    inner = page_banner(h1_from(hub), desc, "All collections", "/collections") + '<div class="wrap content listing">' + "".join(blocks) + "</div>"
+    inner = (
+        page_banner(h1_from(hub), desc, "All collections", "/collections")
+        + '<div class="wrap content listing">'
+        + az_switcher(hub.get("path") or "")
+        + "".join(blocks)
+        + "</div>"
+    )
     return layout(title, desc, hub["path"], inner)
 
 
@@ -1017,15 +1041,17 @@ def render_search(pieces, moments) -> str:
     });
   }
   function numeral(n) { return n.toLocaleString(); }
-  function query() { return (input.value || "").trim().toLowerCase(); }
+  function norm(s) { return String(s || "").toLowerCase().replace(/['’.,#]/g, "").trim(); }
+  function query() { return norm(input.value || ""); }
   function matchesLine(row) {
     return !line || row[3] === line;
   }
   function matchesText(row, q) {
     if (!q) return true;
-    var series = String(row[3] || "").toLowerCase();
-    var detail = String(row[4] || "").toLowerCase();
-    return row[0].toLowerCase().indexOf(q) !== -1 || String(row[1]).toLowerCase().indexOf(q) !== -1 || series.indexOf(q) !== -1 || detail.indexOf(q) !== -1;
+    var key = norm([row[0], row[1], row[3], row[4]].join(" "));
+    var words = q.split(/\\s+/);
+    var skuHit = norm(row[1]) === q.replace(/^56/, "") && q.length > 6;
+    return words.every(function (word) { return key.indexOf(word) !== -1 || skuHit; });
   }
   function card(row) {
     var seriesName = row[4] || row[3];
@@ -1100,14 +1126,16 @@ def render_search(pieces, moments) -> str:
 
 def render_about(hub, pieces, moments) -> str:
     lines = len({p["series"] for p in pieces if p.get("series")})
-    inner = f"""
-<h1>About Snow Village Finder</h1>
-<p>A free, independent catalog for collectors of Department 56 village pieces. Snow Village Finder covers every Department 56 village line — Dickens' Village, Christmas in the City, North Pole, Alpine, Halloween, the licensed villages and more.</p>
-<p>The catalog lists {len(pieces):,} Department 56 pieces in {lines} series values and {len(moments):,} Precious Moments figurines. Snow Village Finder is not affiliated with or endorsed by Department 56 or Enesco.</p>
+    lede = hub.get("description") or "A free, independent catalog of Department 56 village pieces."
+    inner = page_banner("About Snow Village Finder", lede) + f"""
+<div class="wrap content reading">
+<p>Snow Village Finder covers every Department 56 village line — Dickens' Village, Christmas in the City, North Pole, Alpine, Halloween, the licensed villages and more.</p>
+<p>The catalog lists {len(pieces):,} Department 56 pieces in {lines} series and {len(moments):,} Precious Moments figurines. Snow Village Finder is not affiliated with or endorsed by Department 56 or Enesco.</p>
 <p>eBay buttons use the eBay Partner Network. Prices shown on piece pages are median eBay asking prices on active listings.</p>
 <p><a href="/pieces">Browse every piece</a> · <a href="/collections">Collections</a> · <a href="{GUIDE_VALUES}">Value guide</a></p>
+</div>
 """
-    return layout(hub["title"], hub.get("description") or "About Snow Village Finder", "/about", inner)
+    return layout(hub["title"], lede, "/about", inner)
 
 
 def render_faq(hub, faqs) -> str:
@@ -1125,9 +1153,10 @@ def render_faq(hub, faqs) -> str:
             "acceptedAnswer": {"@type": "Answer", "text": item["a"]},
         })
     ld = [{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": entities}]
-    inner = "<h1>Original Snow Village FAQ</h1>" + "".join(blocks)
-    inner += '<p class="note">Where an answer mentions completed eBay listings, those are separate from the asking prices this catalog displays.</p>'
-    return layout(hub["title"], hub.get("description") or "Snow Village FAQ", "/faq", inner, ld)
+    lede = hub.get("description") or "Answers about Department 56 Original Snow Village."
+    inner = page_banner("Original Snow Village FAQ", lede) + '<div class="wrap content reading">' + "".join(blocks)
+    inner += '<p class="note">Where an answer mentions completed eBay listings, those are separate from the asking prices this catalog displays.</p></div>'
+    return layout(hub["title"], lede, "/faq", inner, ld)
 
 
 def render_privacy(hub) -> str:
@@ -1177,13 +1206,14 @@ def render_checklists(hub) -> str:
         items.append(
             f'<li><a href="https://guide.snowvillagefinder.com{guide}">{e(label)} printable checklist</a>{extra}</li>'
         )
+    lede = "The printable Department 56 checklists stay on the guide site. Catalog lists at the same topics are linked beside them."
     inner = (
-        "<h1>Printable checklists</h1>"
-        "<p>The printable Department 56 checklists stay on the guide site. Catalog lists at the same topics are linked beside them.</p>"
-        f"<ul>{''.join(items)}</ul>"
-        '<p><a href="https://guide.snowvillagefinder.com/checklists/">All printable checklists</a></p>'
+        page_banner("Printable checklists", lede)
+        + '<div class="wrap content reading">'
+        + f"<ul>{''.join(items)}</ul>"
+        + '<p><a href="https://guide.snowvillagefinder.com/checklists/">All printable checklists</a></p></div>'
     )
-    return layout(hub.get("title") or "Checklists", "Printable Department 56 checklists and catalog lists.", "/checklists", inner)
+    return layout(hub.get("title") or "Checklists", lede, "/checklists", inner)
 
 
 def year_num(value: str) -> int | None:
@@ -1194,13 +1224,15 @@ def year_num(value: str) -> int | None:
 
 def render_checklist_pieces(hub, items: list[dict], guide_href: str) -> str:
     items = sorted(items, key=lambda p: p.get("sortName") or "")
+    lede = public_text(hub.get("description") or "")
     inner = (
-        f"<h1>{e(h1_from(hub))}</h1>"
-        f"<p>{e(hub.get('description') or '')}</p>"
-        f'<p><a href="{e(guide_href)}">Open the printable checklist</a></p>'
+        page_banner(h1_from(hub), lede)
+        + '<div class="wrap content listing">'
+        + f'<p><a href="{e(guide_href)}">Open the printable checklist</a></p>'
         + piece_list(items)
+        + "</div>"
     )
-    return layout(hub["title"], hub.get("description") or h1_from(hub), hub["path"], inner)
+    return layout(hub["title"], lede or h1_from(hub), hub["path"], inner)
 
 
 def render_value_guide(hub, pieces, guide_by_id) -> str:
@@ -1288,7 +1320,8 @@ def render_pm_series(hub, moments) -> str:
     for name in sorted(groups, key=str.lower):
         items = sorted(groups[name], key=lambda p: p.get("sortName") or "")
         blocks.append(f"<h2>{e(name)}</h2>" + piece_list(items))
-    inner = f"<h1>{e(h1_from(hub))}</h1><p>{len(groups):,} series in the catalog.</p>" + "".join(blocks)
+    lede = f"{len(groups):,} series in the catalog."
+    inner = page_banner(h1_from(hub), lede) + '<div class="wrap content reading">' + "".join(blocks) + "</div>"
     return layout(hub.get("title") or "Precious Moments series", "Precious Moments series in the catalog.", hub["path"], inner)
 
 
@@ -1304,15 +1337,17 @@ def render_marks(hub, marks, moments) -> str:
         rows.append(
             f"<tr><td>{e(mark['year'])}</td><td>{e(mark['mark'])}</td><td>{e(mark['meaning'])}</td><td>{count}</td></tr>"
         )
-    inner = f"""
-<h1>Precious Moments annual marks</h1>
-<p>The annual mark identifies the production year of a figurine. Pieces made before the Triangle mark of 1981 are generally unmarked. The same mark name can appear in more than one year, so the symbol and the year go together.</p>
-<table>
+    lede = "The annual mark identifies the production year of a figurine. Pieces made before the Triangle mark of 1981 are generally unmarked."
+    inner = page_banner("Precious Moments annual marks", lede) + f"""
+<div class="wrap content reading">
+<p>The same mark name can appear in more than one year, so the symbol and the year go together.</p>
+<div class="scroll"><table>
   <thead><tr><th>Year</th><th>Mark</th><th>Meaning</th><th>Figurines introduced that year in the catalog</th></tr></thead>
   <tbody>{''.join(rows)}</tbody>
-</table>
+</table></div>
+</div>
 """
-    return layout(hub.get("title") or "Annual marks", hub.get("description") or "Precious Moments annual marks.", hub["path"], inner)
+    return layout(hub.get("title") or "Annual marks", hub.get("description") or lede, hub["path"], inner)
 
 
 def render_pieces_index(hub, pieces) -> str:
@@ -1806,6 +1841,38 @@ def main() -> None:
     assert 'href="/search?q=' not in search_html
     assert 'class="piece-grid catalog-results"' in search_html
     assert "Showing " in search_html
+    assert "function norm(s)" in search_html
+    assert "{worth}" not in doctor
+    worth_hits = [str(page.relative_to(DIST)) for page in DIST.rglob("*.html") if "{worth}" in page.read_text(errors="ignore")]
+    assert not worth_hits, worth_hits[:5]
+    bare = []
+    for page in DIST.glob("*.html"):
+        if page.name == "index.html":
+            continue
+        text = page.read_text(errors="ignore")
+        main = text.split("<main", 1)[-1].split("</main>", 1)[0]
+        if 'class="wrap' not in main:
+            bare.append(page.name)
+    assert not bare, bare
+    for name in (
+        "about.html",
+        "faq.html",
+        "checklists.html",
+        "checklist-halloween.html",
+        "checklist-snow-village-1976-1989.html",
+        "checklist-snow-village-1985.html",
+        "precious-moments-annual-marks.html",
+        "precious-moments-series.html",
+    ):
+        text = (DIST / name).read_text()
+        assert 'class="winter"' in text and 'class="wrap content' in text, name
+    az = (DIST / "a-z-index-a-f.html").read_text()
+    assert 'class="az-nav"' in az
+    assert 'href="/a-z-index-a-f" aria-current="page"' in az
+    assert 'href="/a-z-index-g-m"' in az and 'href="/a-z-index-t-z"' in az
+    home_css = (DIST / "homepage" / "style.css").read_text()
+    assert ".skip,.visually-hidden" in home_css
+    assert "z-index:20" in home_css and "z-index:10" in home_css
     print(f"wrote {len(written):,} pages, 0 sitemap gaps, {len(extras):,} extra catalog pages")
 
 

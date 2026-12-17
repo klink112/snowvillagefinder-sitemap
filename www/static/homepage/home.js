@@ -22,7 +22,7 @@ async function search(){
  $('#count').textContent='Searching…'
  matches.replaceChildren()
  try{
- data??=fetch('/assets/search.json').then(r=>r.json()).then(rows=>rows.map(([name,id,path,series])=>({name,id,path,series,key:norm(name+' '+id+' '+series)})))
+ data??=fetch('/assets/search.json').then(r=>r.json()).then(rows=>rows.map(([name,id,path,series,detail])=>({name,id,path,series:detail||series,key:norm([name,id,series,detail].join(' '))})))
  const rows=await data
  if(norm(q.value)!==term)return
  const words=term.split(/\s+/),hits=rows.filter(r=>words.every(w=>r.key.includes(w)||norm(r.id)===term.replace(/^56/,'')&&term.length>6))
