@@ -1,0 +1,53 @@
+# Publishes guide.snowvillagefinder.com without the www/ catalog source.
+#
+# Repository setting required once, after this file is on main:
+# Settings → Pages → Build and deployment → Source: GitHub Actions.
+# The current source is "Deploy from a branch" (main / root), which is why
+# /www/data/catalog.json is reachable on the guide host. Branch deploys ignore
+# this workflow. After switching the source, re-run this workflow if the merge
+# deploy failed. Leave the custom domain as guide.snowvillagefinder.com.
+name: Deploy guide site
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: guide-pages
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stage guide files without www
+        run: bash scripts/stage_guide_pages.sh
+
+  deploy:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stage guide files without www
+        run: bash scripts/stage_guide_pages.sh
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+          include-hidden-files: true
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

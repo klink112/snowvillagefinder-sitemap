@@ -9,7 +9,7 @@ Live sitemap crawled 2026-12-15 from https://www.snowvillagefinder.com/sitemap.x
 - Extra generated pages (in the catalog snapshot, not in the live sitemap): 463
 
 Piece and Precious Moments paths use the live sitemap slug and Airtable record id, not a freshly invented slug.
-Canonical tags point at https://www.snowvillagefinder.com. Every preview page is `noindex, nofollow`.
+Canonical tags point at https://www.snowvillagefinder.com. Pages are indexable (`index, follow`) and robots.txt allows crawling.
 
 Every live sitemap URL has a generated page.
 
