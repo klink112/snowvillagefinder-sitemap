@@ -214,7 +214,7 @@ def norm_sv(raw: dict) -> dict:
         "slug": raw.get("SEO:Slug") or "",
         "seoTitle": raw.get("SEO:Title") or "",
         "lineLabel": raw.get("Line Label") or raw.get("Series") or "",
-        "linePage": raw.get("Line Page URL") or "/pieces",
+        "linePage": "/original-snow-village" if raw.get("Series") == "Snow Village" else (raw.get("Line Page URL") or "/pieces"),
         "seriesPage": raw.get("Series Page URL") or "",
         "seriesPageLabel": raw.get("Series Page Label") or "",
         "valueGuide": raw.get("Value Guide URL") or "",
@@ -668,12 +668,12 @@ def piece_card(piece: dict) -> str:
     )
 
 
-def piece_list(items: list[dict], heading: str | None = None, cards: bool = True) -> str:
+def piece_list(items: list[dict], heading: str | None = None, cards: bool = True, card_limit: int = 900) -> str:
     head = f"<h2>{e(heading)}</h2>" if heading else ""
     if not items:
         return head + "<p>No pieces in the catalog match this list.</p>"
     note = f'<p class="count">{len(items):,} pieces. Prices are median eBay asking prices on active listings.</p>'
-    if cards and len(items) <= 900:
+    if cards and len(items) <= card_limit:
         body = '<div class="piece-grid">' + "".join(piece_card(p) for p in items) + "</div>"
     else:
         rows = []
@@ -804,13 +804,15 @@ def h1_from(hub: dict) -> str:
 def render_list_page(hub: dict, sections: list[tuple[str, list[dict]]]) -> str:
     title = hub.get("title") or h1_from(hub)
     desc = public_text(hub.get("description") or f"{h1_from(hub)}. eBay figures on these pages are asking prices on active listings.")
+    # Original Snow Village is a line hub like Dickens, past the usual 900-piece list cutoff.
+    card_limit = 5000 if hub.get("path") == "/original-snow-village" else 900
     blocks = []
     if len(sections) == 1:
         label, items = sections[0]
-        blocks.append(piece_list(items))
+        blocks.append(piece_list(items, card_limit=card_limit))
     else:
         for label, items in sections:
-            blocks.append(piece_list(items, label))
+            blocks.append(piece_list(items, label, card_limit=card_limit))
     if not blocks:
         blocks.append("<p>No catalog filter is published for this page.</p>")
     inner = page_banner(h1_from(hub), desc, "All collections", "/collections") + '<div class="wrap content listing">' + "".join(blocks) + "</div>"
@@ -823,7 +825,7 @@ def card_grid(groups: list[dict], counts: dict[str, int]) -> str:
         cards = []
         for item in group["items"]:
             count = counts.get(item["href"])
-            if item.get("name") == "Snow Village" and item.get("href") == "/pieces":
+            if item.get("href") == "/original-snow-village":
                 count = counts.get("series:Snow Village", count)
             count_bit = f"{count:,} pieces" if count is not None else "Open"
             years = f" · {e(item['years'])}" if item.get("years") else ""
@@ -898,7 +900,7 @@ def render_home(pieces, moments, rare, counts, collections) -> str:
 <button id="snow" aria-label="Pause snowfall"><svg viewBox="0 0 24 24"><path d="M9 6v12m6-12v12"/></svg></button></section>
 <section class="wrap" id="collections"><div class="heading"><h2>Browse by collection</h2><a class="more" href="/collections">All collections <span>→</span></a></div>
 <div class="shelf">
-<a href="/pieces"><img src="/homepage/0-11.webp" alt="Christmas Lodge">Original Snow Village</a>
+<a href="/original-snow-village"><img src="/homepage/0-11.webp" alt="Christmas Lodge">Original Snow Village</a>
 <a href="/dickens-village"><img src="/homepage/1-4.webp" alt="Fleet and Strand Chophouse">Dickens’ Village</a>
 <a href="/christmas-in-the-city"><img src="/homepage/3-7.webp" alt="The Wescot">Christmas in the City</a>
 <a href="/north-pole-series"><img src="/homepage/2-14.webp" alt="Belle’s Ornament House">North Pole Series</a>
@@ -1543,6 +1545,41 @@ def main() -> None:
                 raise SystemExit(f"noindex leaked into {page}")
     if gaps:
         raise SystemExit(f"{len(gaps)} live URLs were not generated. See www/PARITY.md")
+    osv = [p for p in pieces if p.get("series") == "Snow Village"]
+    assert len(osv) == 1246
+    osv_file = DIST / "original-snow-village.html"
+    assert osv_file.is_file() and not (DIST / "original-snow-village").exists()
+    osv_html = osv_file.read_text()
+    assert osv_html.count('class="pcard"') == 1246
+    assert "1,246 pieces" in osv_html
+    assert "<title>Original Snow Village Pieces (1976–2026) | Snow Village Finder</title>" in osv_html
+    linked = set(re.findall(r'href="(/piece-details/[^"]+)"', osv_html))
+    assert linked == {p["path"] for p in osv}
+    assert not any(p["path"] in linked and p.get("series") != "Snow Village" for p in pieces)
+    for series_name in ("Dickens' Village", "North Pole Series", "Christmas in the City", "Snow Village Halloween"):
+        foreign = {p["path"] for p in pieces if p.get("series") == series_name}
+        assert not (linked & foreign)
+    sitemap = (DIST / "sitemap.xml").read_text()
+    assert "https://www.snowvillagefinder.com/original-snow-village</loc>" in sitemap
+    assert "https://www.snowvillagefinder.com/original-snow-village/" not in sitemap
+    home = (DIST / "index.html").read_text()
+    assert 'href="/original-snow-village"><img src="/homepage/0-11.webp"' in home
+    assert 'href="/pieces">Department 56</a>' in home
+    collections_html = (DIST / "collections.html").read_text()
+    card = re.search(
+        r'<a class="card" href="([^"]+)"[^>]*>.*?card-name">Snow Village</span><span class="card-meta">([^<]+)',
+        collections_html,
+    )
+    assert card and card.group(1) == "/original-snow-village" and card.group(2).startswith("1,246 pieces")
+    pieces_html = (DIST / "pieces.html").read_text()
+    assert "10,386 pieces" in pieces_html
+    assert "Browse Every Department 56 Village Piece" in pieces_html
+    sample = (DIST / (osv[0]["path"].strip("/") + ".html")).read_text()
+    assert 'href="/original-snow-village"' in sample
+    dickens = next(p for p in pieces if p.get("series") == "Dickens' Village")
+    dickens_html = (DIST / (dickens["path"].strip("/") + ".html")).read_text()
+    assert 'href="/dickens-village"' in dickens_html
+    assert 'href="/original-snow-village"' not in dickens_html
     print(f"wrote {len(written):,} pages, 0 sitemap gaps, {len(extras):,} extra catalog pages")
 
 
