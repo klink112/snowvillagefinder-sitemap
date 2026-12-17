@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Build the noindex Snow Village Finder preview.
+"""Build the Snow Village Finder static site.
 
 Reads only files under www/. Writes www/dist/. Does not modify the guide
-site, Airtable, DNS, or www.snowvillagefinder.com.
+site, Airtable, or DNS.
 
-Every page gets a robots noindex meta tag. Canonical URLs point at the live
-www paths so a leaked preview cannot become a second indexed copy.
+Canonical URLs point at https://www.snowvillagefinder.com/. NOINDEX is False
+now that the site is live. Set it True only for a private preview.
 """
 
 from __future__ import annotations
@@ -28,8 +28,8 @@ REPO = ROOT.parent
 
 WWW = "https://www.snowvillagefinder.com"
 GUIDE_VALUES = "https://guide.snowvillagefinder.com/values/"
-# Flip to False at launch. Preview builds stay out of search indexes.
-NOINDEX = True
+# False on the live site (https://www.snowvillagefinder.com/). True only for a private preview.
+NOINDEX = False
 EPN = (
     "mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5339226795"
     "&customid={customid}&toolid=10001&mkevt=1"
@@ -419,7 +419,9 @@ def shell(title: str, description: str, path: str, body: str, json_ld: list | No
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="{robots}">
-<link rel="icon" href="/homepage/finder.webp">
+<link rel="icon" href="/favicon.ico?v=2" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">
 <link rel="canonical" href="{e(canonical(path))}">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
@@ -1610,6 +1612,8 @@ def main() -> None:
     DIST.mkdir(parents=True)
     (DIST / "assets").mkdir()
     shutil.copy(STATIC / "favicon.ico", DIST / "favicon.ico")
+    shutil.copy(STATIC / "favicon-32x32.png", DIST / "favicon-32x32.png")
+    shutil.copy(STATIC / "apple-touch-icon.png", DIST / "apple-touch-icon.png")
     shutil.copy(STATIC / "logo.png", DIST / "assets" / "logo.png")
     if (STATIC / "hero.jpg").exists():
         shutil.copy(STATIC / "hero.jpg", DIST / "assets" / "hero.jpg")
@@ -1752,7 +1756,12 @@ def main() -> None:
         f"- Extra generated pages (in the catalog snapshot, not in the live sitemap): {len(extras):,}",
         "",
         "Piece and Precious Moments paths use the live sitemap slug and Airtable record id, not a freshly invented slug.",
-        "Canonical tags point at https://www.snowvillagefinder.com. Every preview page is `noindex, nofollow`.",
+        "Canonical tags point at https://www.snowvillagefinder.com. "
+        + (
+            "Every preview page is `noindex, nofollow`."
+            if NOINDEX
+            else "Pages are indexable (`index, follow`) and robots.txt allows crawling."
+        ),
         "",
     ]
     if gaps:
@@ -1824,6 +1833,12 @@ def main() -> None:
     assert "https://www.snowvillagefinder.com/original-snow-village</loc>" in sitemap
     assert "https://www.snowvillagefinder.com/original-snow-village/" not in sitemap
     home = (DIST / "index.html").read_text()
+    for icon in ("favicon.ico", "favicon-32x32.png", "apple-touch-icon.png"):
+        assert (DIST / icon).is_file(), icon
+    assert '<link rel="icon" href="/favicon.ico?v=2" sizes="any">' in home
+    assert '<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2">' in home
+    assert '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">' in home
+    assert '<link rel="icon" href="/homepage/finder.webp">' not in home
     assert 'href="/original-snow-village"><img src="/homepage/0-11.webp"' in home
     assert 'href="/pieces">Department 56</a>' in home
     collections_html = (DIST / "collections.html").read_text()

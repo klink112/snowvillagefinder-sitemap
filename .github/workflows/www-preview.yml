@@ -14,12 +14,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build noindex preview
+      - name: Build site
         run: python3 www/build.py
-      - name: Confirm noindex and a known piece URL
+      - name: Confirm indexable build, icons, and a known piece URL
         run: |
-          grep -q 'noindex, nofollow' www/dist/index.html
-          grep -q 'Disallow: /' www/dist/robots.txt
+          grep -q 'name="robots" content="index, follow"' www/dist/index.html
+          grep -q 'Allow: /' www/dist/robots.txt
+          grep -q 'Sitemap: https://www.snowvillagefinder.com/sitemap.xml' www/dist/robots.txt
+          ! grep -q 'noindex' www/dist/index.html
+          grep -q 'href="/favicon.ico?v=2"' www/dist/index.html
+          grep -q 'href="/favicon-32x32.png?v=2"' www/dist/index.html
+          grep -q 'href="/apple-touch-icon.png?v=2"' www/dist/index.html
+          test -f www/dist/favicon.ico
+          test -f www/dist/favicon-32x32.png
+          test -f www/dist/apple-touch-icon.png
           test -f www/dist/piece-details/doctor-s-house-51438/r/rec7RJsAL5ubJv88I.html
           grep -q 'sponsored nofollow noopener' www/dist/piece-details/doctor-s-house-51438/r/rec7RJsAL5ubJv88I.html
           grep -q 'Gaps (in the live sitemap, no generated page): 0' www/PARITY.md
