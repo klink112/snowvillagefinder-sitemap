@@ -37,6 +37,7 @@ hr{border:0;border-top:1px solid var(--line);margin:26px 0}
 .paging{justify-content:center;margin-top:26px}.paging button:disabled{opacity:.45;cursor:auto}
 .scroll{overflow:auto;max-width:100%;margin:20px 0}table{width:100%;border-collapse:collapse;text-align:left;background:white}td,th{padding:11px 14px;border-bottom:1px solid var(--line);min-width:115px}th{background:#112942;color:white}tr:nth-child(even){background:#f6efe4}
 .box{display:block;width:16px;height:16px;border:1px solid var(--ink)}.printable td:first-child,.printable th:first-child{min-width:34px;width:34px}.printable td:nth-child(2){min-width:165px}.ebay{margin-left:8px}
+.catalog-results{position:static;top:auto;left:auto;right:auto;width:auto;max-width:100%;z-index:auto;box-shadow:none;background:transparent;padding:0;border-radius:0;font-size:inherit}
 .prices #results{display:block;position:static;box-shadow:none;background:transparent;padding:0;font-size:16px}.prices .lines{position:static;width:auto;flex-direction:row;background:none;padding:0;font-size:14px;gap:8px}.lines a{font-size:14px;gap:7px;padding:10px}.cols,#pieces li{display:grid;grid-template-columns:2fr .9fr 1fr 1fr 1.25fr;gap:12px;padding:15px;border-bottom:1px solid var(--line)}.cols{background:var(--ink);color:white}.lbl{display:none}.median{display:block;font-size:13px;color:var(--muted)}
 .reading .hero-cta{margin-bottom:22px}.reading .pic{max-width:560px}
 .missing{display:grid;place-items:center;background:#f2eadc;color:#674a36;font-size:14px;height:160px}.missing img{display:none}

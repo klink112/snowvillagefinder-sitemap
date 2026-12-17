@@ -366,9 +366,9 @@ def shell(title: str, description: str, path: str, body: str, json_ld: list | No
     desc = public_text(re.sub(r"\s+", " ", description).strip())
     credit = "Preview by Red Clay Local" if NOINDEX else "Built by Red Clay Local"
     robots = "noindex, nofollow, noarchive" if NOINDEX else "index, follow"
-    sheets = '<link rel="stylesheet" href="/homepage/style.css?v=6">'
+    sheets = '<link rel="stylesheet" href="/homepage/style.css?v=7">'
     if not home:
-        sheets += '<link rel="stylesheet" href="/homepage/inside.css">'
+        sheets += '<link rel="stylesheet" href="/homepage/inside.css?v=2">'
     script = "/homepage/home.js" if home else "/homepage/inside.js"
     return f"""<!doctype html>
 <html lang="en">
@@ -947,7 +947,7 @@ def render_search(pieces, moments) -> str:
   <input id="q" name="q" type="search" placeholder="Search by name or item #">
   <button class="btn" type="submit">Search</button>
 </form>
-<div id="results" class="piece-grid"></div>
+<div id="results" class="piece-grid catalog-results"></div>
 <h2>Lines</h2>
 <ul class="plain">""" + line_html + """</ul>
 </div>
