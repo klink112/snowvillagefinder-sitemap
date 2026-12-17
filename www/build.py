@@ -109,12 +109,40 @@ def e(value) -> str:
 
 def public_text(text: str) -> str:
     """Keep price language on asking prices. Never describe them as sales."""
+    text = text.replace(
+        "An asking price is just a hope; a sold price is a real sale.",
+        "Use the median eBay asking price across current active listings, and read the range around it.",
+    )
+    text = text.replace("Turn on Sold Items", "Look at active listings")
+    text = text.replace("what similar pieces sold for", "the median eBay asking price for similar pieces")
     text = re.sub(r"\bnot sales\b", "on active listings", text, flags=re.I)
     text = re.sub(r"\bsold[- ]prices?\b", "asking prices", text, flags=re.I)
     text = re.sub(r"\brecent eBay sold listings\b", "current eBay asking prices", text, flags=re.I)
-    text = re.sub(r"\bsold listings\b", "completed listings", text, flags=re.I)
+    text = re.sub(r"\bsold listings\b", "current asking prices", text, flags=re.I)
+    text = re.sub(r"\brecent sales\b", "current asking prices", text, flags=re.I)
     text = re.sub(r"\bsales\b", "listings", text, flags=re.I)
+    text = re.sub(r"\bsale\b", "asking price", text, flags=re.I)
     return text
+
+
+def guide_html(page: str) -> str:
+    path = DATA / "guides.json"
+    if not path.exists():
+        return ""
+    cards = json.loads(path.read_text()).get(page) or []
+    parts = []
+    for card in cards:
+        if card.get("type") == "Related guide":
+            continue
+        title = public_text(card.get("title") or "")
+        body = public_text(card.get("body") or "")
+        if title.lower() == "short answer":
+            parts.append(f"<p>{e(body)}</p>")
+        elif card.get("type") == "Tip":
+            parts.append(f"<h3>{e(title)}</h3><p>{e(body)}</p>")
+        else:
+            parts.append(f"<h2>{e(title)}</h2><p>{e(body)}</p>")
+    return "".join(parts)
 
 
 def href_attr(url: str) -> str:
@@ -139,10 +167,26 @@ def epn_sold(query: str, customid: str) -> str:
     )
 
 
-def affiliate(url: str | None, fallback: str) -> str:
-    if url and "campid=5339226795" in url:
+def force_customid(url: str, customid: str) -> str:
+    """Keep the EPN campaign and rewrite customid for the page's line."""
+    if not url:
         return url
-    return fallback
+    if re.search(r"customid=", url):
+        url = re.sub(r"customid=[^&#]*", f"customid={customid}", url)
+    elif "campid=5339226795" in url:
+        url = url.replace("campid=5339226795", f"campid=5339226795&customid={customid}", 1)
+    return url
+
+
+def affiliate(url: str | None, fallback: str, customid: str) -> str:
+    chosen = url if url and "campid=5339226795" in url else fallback
+    return force_customid(chosen, customid)
+
+
+def junk_pm(raw: dict) -> bool:
+    name = str(raw.get("Name") or "").strip()
+    slug = str(raw.get("Slug") or raw.get("SEO:Slug") or "").strip()
+    return raw.get("id") == "recHjUGLkdkqIelSJ" or name == "Name" or slug.lower() == "slug"
 
 
 def norm_sv(raw: dict) -> dict:
@@ -288,7 +332,8 @@ def assign_paths(pieces: list[dict], moments: list[dict], urls: list[str]) -> di
 def write_page(path: str, html: str, written: dict[str, str]) -> None:
     if path in written:
         raise SystemExit(f"duplicate output path {path}")
-    rel = "index.html" if path == "/" else path.strip("/") + "/index.html"
+    # Flat HTML files avoid Cloudflare Pages 308s from directory index.html.
+    rel = "index.html" if path == "/" else path.strip("/") + ".html"
     dest = DIST / rel
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(html)
@@ -319,6 +364,7 @@ def shell(title: str, description: str, path: str, body: str, json_ld: list | No
         payload = json.dumps(json_ld, ensure_ascii=False).replace("<", "\\u003c")
         ld = f'<script type="application/ld+json">{payload}</script>'
     desc = public_text(re.sub(r"\s+", " ", description).strip())
+    credit = "Preview by Red Clay Local" if NOINDEX else "Built by Red Clay Local"
     robots = "noindex, nofollow, noarchive" if NOINDEX else "index, follow"
     sheets = '<link rel="stylesheet" href="/homepage/style.css?v=6">'
     if not home:
@@ -357,7 +403,7 @@ def shell(title: str, description: str, path: str, body: str, json_ld: list | No
 <button id="toggle" aria-controls="nav" aria-expanded="false" aria-label="Menu"><svg><path d="M2 6h20M2 12h20M2 18h20"/></svg></button>
 <nav id="nav"><a href="/search">Search</a><a href="/collections">Collections</a><a href="{GUIDE_VALUES}">Price Guide</a><a href="/retired">Retired Pieces</a><a class="check" href="/checklists"><svg><use href="#book"/></svg>Printable Checklists</a></nav></div></header>
 {body}
-<footer><div class="wrap directory"><div><h3>Browse the catalog</h3><a href="/pieces">Department 56</a><a href="/precious-moments">Precious Moments</a><a href="/collections">All collections</a><a href="/a-z-index-a-f">A–Z index</a></div><div><h3>Collector resources</h3><a href="{GUIDE_VALUES}">Price guide</a><a href="/checklists">Printable checklists</a><a href="/rarest-snow-village-pieces">Rare finds</a><a href="/retired">Retired pieces</a></div><div><h3>Snow Village Finder</h3><a href="/about">About</a><a href="/faq">FAQ</a><a href="/feedback">Report a correction</a><a href="/privacy">Privacy</a></div></div><div class="wrap fine"><div>Independent of Department 56 and Enesco. We may earn a commission from eBay links.</div><a href="https://redclaylocal.com/">Preview by Red Clay Local</a></div></footer>
+<footer><div class="wrap directory"><div><h3>Browse the catalog</h3><a href="/pieces">Department 56</a><a href="/precious-moments">Precious Moments</a><a href="/collections">All collections</a><a href="/a-z-index-a-f">A–Z index</a></div><div><h3>Collector resources</h3><a href="{GUIDE_VALUES}">Price guide</a><a href="/checklists">Printable checklists</a><a href="/rarest-snow-village-pieces">Rare finds</a><a href="/retired">Retired pieces</a></div><div><h3>Snow Village Finder</h3><a href="/about">About</a><a href="/faq">FAQ</a><a href="/feedback">Report a correction</a><a href="/privacy">Privacy</a></div></div><div class="wrap fine"><div>Independent of Department 56 and Enesco. We may earn a commission from eBay links.</div><a href="https://redclaylocal.com/">{credit}</a></div></footer>
 </body>
 </html>
 """
@@ -425,8 +471,8 @@ def ebay_urls(piece: dict) -> tuple[str, str]:
         query = f"Department 56 {piece['sku']}"
     elif piece["kind"] == "pm" and piece.get("sku"):
         query = f"Precious Moments {piece['sku']}"
-    ask = affiliate(piece.get("ebayLink"), epn_search(query, customid))
-    sold = affiliate(piece.get("ebaySoldLink"), epn_sold(query, customid))
+    ask = affiliate(piece.get("ebayLink"), epn_search(query, customid), customid)
+    sold = affiliate(piece.get("ebaySoldLink"), epn_sold(query, customid), customid)
     return ask, sold
 
 
@@ -451,8 +497,10 @@ def photo_block(piece: dict) -> str:
         cap = piece.get("photoCaption") or "Photo: eBay listing"
         credit = ""
         if piece.get("photoListing"):
+            customid = "pmf" if piece.get("kind") == "pm" else "svf"
+            listing = force_customid(piece["photoListing"], customid)
             credit = (
-                f' <a href="{href_attr(piece["photoListing"])}" {REL} target="_blank">View the eBay listing</a>'
+                f' <a href="{href_attr(listing)}" {REL} target="_blank">View the eBay listing</a>'
             )
         elif piece.get("photoCredit"):
             credit = " " + e(piece["photoCredit"])
@@ -623,7 +671,7 @@ def piece_card(piece: dict) -> str:
 def piece_list(items: list[dict], heading: str | None = None, cards: bool = True) -> str:
     head = f"<h2>{e(heading)}</h2>" if heading else ""
     if not items:
-        return head + "<p>No pieces in the current snapshot match this list.</p>"
+        return head + "<p>No pieces in the catalog match this list.</p>"
     note = f'<p class="count">{len(items):,} pieces. Prices are median eBay asking prices on active listings.</p>'
     if cards and len(items) <= 900:
         body = '<div class="piece-grid">' + "".join(piece_card(p) for p in items) + "</div>"
@@ -764,7 +812,7 @@ def render_list_page(hub: dict, sections: list[tuple[str, list[dict]]]) -> str:
         for label, items in sections:
             blocks.append(piece_list(items, label))
     if not blocks:
-        blocks.append("<p>No catalog filter is published for this page in the current snapshot.</p>")
+        blocks.append("<p>No catalog filter is published for this page.</p>")
     inner = page_banner(h1_from(hub), desc, "All collections", "/collections") + '<div class="wrap content listing">' + "".join(blocks) + "</div>"
     return layout(title, desc, hub["path"], inner)
 
@@ -836,7 +884,7 @@ def render_home(pieces, moments, rare, counts, collections) -> str:
     n_lines = len({p["series"] for p in pieces if p.get("series")})
     intro = (
         f"Search Department 56 and Precious Moments by name or number. "
-        f"This snapshot lists {len(pieces):,} Department 56 pieces across {n_lines} series "
+        f"The catalog lists {len(pieces):,} Department 56 pieces across {n_lines} series "
         f"and {len(moments):,} Precious Moments figurines, with median eBay asking prices on active listings."
     )
     inner = f"""
@@ -887,7 +935,7 @@ def render_search(pieces, moments) -> str:
         index.append([piece["name"], piece.get("sku") or "", piece["path"], piece.get("series") or piece.get("lineLabel") or ""])
     (DIST / "assets").mkdir(parents=True, exist_ok=True)
     (DIST / "assets" / "search.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")))
-    lines = sorted({p["series"] for p in pieces if p.get("series")})
+    lines = sorted({p["series"] for p in pieces if p.get("series") and p["series"] != "Unsorted"})
     line_html = "".join(
         f'<li><a href="/search?q={quote_plus(name)}">{e(name)}</a></li>' for name in lines
     )
@@ -915,13 +963,14 @@ def render_search(pieces, moments) -> str:
       var series = row[3] ? "<p>" + row[3].replace(/[&<>]/g, "") + "</p>" : "";
       return "<article class='pcard'><h3><a href='" + row[2] + "'>" + name + "</a></h3>" +
         sku + series + "<p class='pcard-actions'><a class='pill ghost' href='" + row[2] + "'>Details</a></p></article>";
-    }).join("") || "<p>No matches in this snapshot.</p>";
+    }).join("") || "<p>No matches in this catalog.</p>";
   }
   function apply() {
     var q = (input.value || "").trim().toLowerCase();
     if (!q) { list.innerHTML = ""; return; }
     show(data.filter(function (row) {
-      return row[0].toLowerCase().indexOf(q) !== -1 || String(row[1]).toLowerCase().indexOf(q) !== -1;
+      var line = String(row[3] || "").toLowerCase();
+      return row[0].toLowerCase().indexOf(q) !== -1 || String(row[1]).toLowerCase().indexOf(q) !== -1 || line.indexOf(q) !== -1;
     }));
   }
   var params = new URLSearchParams(location.search);
@@ -947,7 +996,7 @@ def render_about(hub, pieces, moments) -> str:
     inner = f"""
 <h1>About Snow Village Finder</h1>
 <p>A free, independent catalog for collectors of Department 56 village pieces. Snow Village Finder covers every Department 56 village line — Dickens' Village, Christmas in the City, North Pole, Alpine, Halloween, the licensed villages and more.</p>
-<p>This snapshot lists {len(pieces):,} Department 56 pieces in {lines} series values and {len(moments):,} Precious Moments figurines. Snow Village Finder is not affiliated with or endorsed by Department 56 or Enesco.</p>
+<p>The catalog lists {len(pieces):,} Department 56 pieces in {lines} series values and {len(moments):,} Precious Moments figurines. Snow Village Finder is not affiliated with or endorsed by Department 56 or Enesco.</p>
 <p>eBay buttons use the eBay Partner Network. Prices shown on piece pages are median eBay asking prices on active listings.</p>
 <p><a href="/pieces">Browse every piece</a> · <a href="/collections">Collections</a> · <a href="{GUIDE_VALUES}">Value guide</a></p>
 """
@@ -976,23 +1025,28 @@ def render_faq(hub, faqs) -> str:
 
 def render_privacy(hub) -> str:
     inner = """
-<h1>Privacy</h1>
-<p>How Snow Village Finder handles your email and links.</p>
-<p>Snow Village Finder is a free, independent catalog of Department 56 village pieces. It is not affiliated with Department 56.</p>
-<p>On the live site, signing up for the retirement list stores an email address, a first name if one is given, the topics requested, and the page the signup came from. That list is used only to send the updates someone asked for. Those email addresses are not sold.</p>
-<p>This preview copy does not run that signup, does not set analytics cookies, and does not ask for an email address. eBay links are affiliate links and are marked sponsored.</p>
-<p>Questions about a catalog fact can go through the <a href="https://www.snowvillagefinder.com/feedback">live feedback page</a>. This preview does not store corrections.</p>
+<section class="winter"><div class="wrap"><a class="label" href="/"><svg aria-hidden="true"><use href="#star"/></svg> Snow Village Finder</a><h1>Privacy</h1></div></section>
+<div class="wrap content reading">
+<p>Snow Village Finder is a free, independent catalog of Department 56 village pieces and Precious Moments figurines. It is not affiliated with Department 56 or Enesco.</p>
+<p>This site uses Google Analytics (measurement ID G-T9VVFYNX2K) to understand which pages people visit. That tag sets analytics cookies and records page views. IP addresses are anonymized in the tag configuration.</p>
+<p>Some links go to eBay through the eBay Partner Network. If you buy after using one of those links, Snow Village Finder may earn a commission at no extra cost to you. Those links are marked <code>rel="sponsored"</code>.</p>
+<p>A correction email you send includes whatever you put in the message (piece name, item number, and the change you are reporting). That message is used only to check the catalog. It is not added to a mailing list.</p>
+<p><a href="/feedback">How to report a correction</a></p>
+</div>
 """
-    return layout(hub["title"], hub.get("description") or "Privacy Policy", "/privacy", inner)
+    return layout(hub["title"], "How Snow Village Finder uses Google Analytics and eBay affiliate links.", "/privacy", inner)
 
 
 def render_feedback(hub) -> str:
     inner = """
-<h1>Report a correction</h1>
-<p>Spot a wrong item number, retirement year, or photo? The live Snow Village Finder feedback form is still the place to send it. This preview does not write to the catalog.</p>
-<p><a class="btn" href="https://www.snowvillagefinder.com/feedback">Open the live feedback page</a></p>
+<section class="winter"><div class="wrap"><a class="label" href="/"><svg aria-hidden="true"><use href="#star"/></svg> Snow Village Finder</a><h1>Report a correction</h1></div></section>
+<div class="wrap content reading">
+<p>Spot a wrong item number, retirement year, or photo? Send a note and we will check it against the catalog.</p>
+<p>Include the piece name, the item number, what needs fixing, and a photo of the bottom or the box label if you have one.</p>
+<p><a class="btn" href="mailto:hello@snowvillagefinder.com?subject=Snow%20Village%20Finder%20Catalog%20Correction">Email a correction</a></p>
+</div>
 """
-    return layout(hub["title"], hub.get("description") or "Report a correction", "/feedback", inner)
+    return layout(hub["title"], "Report a wrong item number, year, or photo.", "/feedback", inner)
 
 
 def render_checklists(hub) -> str:
@@ -1063,12 +1117,13 @@ def render_value_guide(hub, pieces, guide_by_id) -> str:
     linked = sum(1 for p in pieces if p["id"] in guide_by_id or p.get("valueGuide"))
     inner = page_banner(
         "What is my Department 56 Snow Village piece worth?",
-        "These figures are median eBay asking prices on active listings in the catalog snapshot.",
+        "These figures are median eBay asking prices on active listings in the catalog.",
     ) + f"""
-<div class="wrap">
+<div class="wrap content reading">
+{guide_html("snow-village-value-guide")}
 <p>Shipping is excluded. Condition, the original box, and working lights change what a seller asks.</p>
 <p><a class="btn" href="{GUIDE_VALUES}">Check a piece's value →</a></p>
-<p>Original Snow Village pieces with a median ask in this snapshot: {len(snow):,}. The median of those median asks is {e(money(median_of(overall)))}.</p>
+<p>Original Snow Village pieces with a median ask in the catalog: {len(snow):,}. The median of those median asks is {e(money(median_of(overall)))}.</p>
 <table>
   <thead><tr><th>Introduced</th><th>Pieces with a median ask</th><th>Median of median asks</th><th>Lowest to highest median ask</th></tr></thead>
   <tbody>{''.join(rows)}</tbody>
@@ -1083,64 +1138,29 @@ def render_value_guide(hub, pieces, guide_by_id) -> str:
     return layout(hub.get("title") or "Snow Village value guide", desc, "/snow-village-value-guide", inner)
 
 
+def render_editorial(hub, page: str) -> str:
+    lede = public_text(hub.get("description") or "")
+    inner = page_banner(h1_from(hub), lede) + f'<div class="wrap content reading">{guide_html(page)}</div>'
+    return layout(hub["title"], lede or h1_from(hub), hub["path"], inner)
+
+
 def render_history(hub, pieces) -> str:
-    snow = [p for p in pieces if p.get("series") == "Snow Village"]
-    early = [p for p in snow if year_num(p.get("yearIntro")) == 1976]
-    inner = f"""
-<h1>Snow Village history</h1>
-<p>From six little buildings to a village of hundreds. The Original Snow Village started in 1976. This catalog records {len(snow):,} Snow Village pieces, including {len(early):,} with 1976 as the year introduced.</p>
-<p>Introduced and retired years on each piece page come from the catalog. A copyright year on the bottom of a piece is not always the year it was introduced.</p>
-<p><a href="/pieces">Browse the catalog</a> · <a href="/snow-village-retirements">Snow Village retirements</a> · <a href="/faq">FAQ</a></p>
-"""
-    return layout(hub["title"], hub.get("description") or "Snow Village history", hub["path"], inner)
+    return render_editorial(hub, "snow-village-history")
 
 
 def render_howto(hub) -> str:
-    inner = """
-<h1>How to set up a Department 56 Snow Village display</h1>
-<p>Whether you have a few houses on a mantel or a whole town across a table, a bit of planning makes setup easier and keeps your pieces safe for years.</p>
-<h2>Before you unbox</h2>
-<ul>
-  <li>Decide where the display will live, and measure it. Lighted buildings need a little space around the cord.</li>
-  <li>Keep original boxes nearby until each piece is placed. The box is part of how collectors judge a piece later.</li>
-</ul>
-<h2>Layout</h2>
-<ul>
-  <li>Put taller buildings toward the back and smaller accessories in front so the lights stay visible.</li>
-  <li>Leave a path for the cords, and don’t pinch a cord under a building.</li>
-</ul>
-<h2>Lights and packing away</h2>
-<ul>
-  <li>Use the bulb or cord the piece was made for, and unplug the display when you leave the house.</li>
-  <li>When the season ends, pack buildings back in their sleeves and boxes rather than stacking them loose.</li>
-</ul>
-<p class="note">This is a short collector checklist, not a Department 56 instruction manual.</p>
-<p><a href="/pieces">Find a piece</a> · <a href="/snow-village-christmas-checklist">Christmas setup checklist</a></p>
-"""
-    return layout(hub["title"], hub.get("description") or h1_from(hub), hub["path"], inner)
+    return render_editorial(hub, "how-to-display-snow-village")
 
 
 def render_xmas_checklist(hub) -> str:
-    inner = """
-<h1>Christmas setup checklist</h1>
-<p>Setting up the village is one of the best parts of the season. Here's a simple checklist to make it go smoothly and keep your pieces safe for years to come.</p>
-<ul>
-  <li>Clear and measure the table, mantel, or shelf.</li>
-  <li>Unbox lighted buildings first and test each cord before you add accessories.</li>
-  <li>Place buildings, then people, trees, and vehicles.</li>
-  <li>Hide cords along the back edge.</li>
-  <li>Keep boxes until the display comes down.</li>
-</ul>
-<p><a href="/how-to-display-snow-village">Display notes</a> · <a href="/checklists">Printable piece checklists</a></p>
-"""
-    return layout(hub["title"], hub.get("description") or h1_from(hub), hub["path"], inner)
+    return render_editorial(hub, "snow-village-christmas-checklist")
 
 
 def render_pm_home(hub, moments) -> str:
     series = sorted({p["series"] for p in moments if p.get("series")})
     inner = page_banner(
         "Precious Moments",
-        f"This snapshot includes {len(moments):,} Precious Moments figurines with item numbers, years, and eBay asking prices when the catalog has them. Snow Village Finder is not affiliated with Enesco or Precious Moments.",
+        f"The catalog includes {len(moments):,} Precious Moments figurines with item numbers, years, and eBay asking prices when the catalog has them. Snow Village Finder is not affiliated with Enesco or Precious Moments.",
     ) + (
         '<div class="wrap"><ul class="plain">'
         '<li><a href="/precious-moments-series">Series</a></li>'
@@ -1161,7 +1181,7 @@ def render_pm_series(hub, moments) -> str:
     for name in sorted(groups, key=str.lower):
         items = sorted(groups[name], key=lambda p: p.get("sortName") or "")
         blocks.append(f"<h2>{e(name)}</h2>" + piece_list(items))
-    inner = f"<h1>{e(h1_from(hub))}</h1><p>{len(groups):,} series in this snapshot.</p>" + "".join(blocks)
+    inner = f"<h1>{e(h1_from(hub))}</h1><p>{len(groups):,} series in the catalog.</p>" + "".join(blocks)
     return layout(hub.get("title") or "Precious Moments series", "Precious Moments series in the catalog.", hub["path"], inner)
 
 
@@ -1181,7 +1201,7 @@ def render_marks(hub, marks, moments) -> str:
 <h1>Precious Moments annual marks</h1>
 <p>The annual mark identifies the production year of a figurine. Pieces made before the Triangle mark of 1981 are generally unmarked. The same mark name can appear in more than one year, so the symbol and the year go together.</p>
 <table>
-  <thead><tr><th>Year</th><th>Mark</th><th>Meaning</th><th>Figurines introduced that year in this snapshot</th></tr></thead>
+  <thead><tr><th>Year</th><th>Mark</th><th>Meaning</th><th>Figurines introduced that year in the catalog</th></tr></thead>
   <tbody>{''.join(rows)}</tbody>
 </table>
 """
@@ -1190,7 +1210,7 @@ def render_marks(hub, marks, moments) -> str:
 
 def render_pieces_index(hub, pieces) -> str:
     items = sorted(pieces, key=lambda p: p.get("sortName") or "")
-    lede = hub.get("description") or "Every Department 56 village piece in this snapshot."
+    lede = hub.get("description") or "Every Department 56 village piece in the catalog."
     inner = page_banner(h1_from(hub), lede) + '<div class="wrap content listing">' + piece_list(items, cards=False) + "</div>"
     return layout(hub["title"], lede, "/pieces", inner)
 
@@ -1326,7 +1346,6 @@ def main() -> None:
     DIST.mkdir(parents=True)
     (DIST / "assets").mkdir()
     shutil.copy(STATIC / "favicon.ico", DIST / "favicon.ico")
-    shutil.copy(ROOT / "vercel.json", DIST / "vercel.json")
     shutil.copy(STATIC / "logo.png", DIST / "assets" / "logo.png")
     if (STATIC / "hero.jpg").exists():
         shutil.copy(STATIC / "hero.jpg", DIST / "assets" / "hero.jpg")
@@ -1351,7 +1370,7 @@ def main() -> None:
     guide_rows = load_json("value-guide.json")
     guide_by_id = {row["recordId"]: row["url"] for row in guide_rows}
     pieces = [norm_sv(raw) for raw in catalog["pieces"]]
-    moments = [norm_pm(raw) for raw in pm["pieces"]]
+    moments = [norm_pm(raw) for raw in pm["pieces"] if not junk_pm(raw)]
     urls = live_paths()
     assign_paths(pieces, moments, urls)
     for piece in pieces:
@@ -1444,13 +1463,18 @@ def main() -> None:
 
     write_page(
         "/404",
-        layout("Page not found", "That page is not in this preview.", "/404", "<h1>Page not found</h1><p><a href='/'>Home</a></p>"),
+        layout(
+            "Page not found",
+            "That page could not be found.",
+            "/404",
+            '<section class="winter"><div class="wrap"><h1>Page not found</h1><p>That page could not be found.</p><p><a href="/">Home</a></p></div></section>',
+        ),
         written,
     )
-    shutil.copy(DIST / "404" / "index.html", DIST / "404.html")
 
     live = set(urls)
     generated = set(written) - {"/404"}
+    write_sitemap(generated)
     gaps = sorted(live - generated)
     extras = sorted(generated - live)
     lines = [
@@ -1481,9 +1505,8 @@ def main() -> None:
     lines.append(f"Value-guide links available: {sum(1 for p in pieces if p.get('valueGuide')):,}.")
     (ROOT / "PARITY.md").write_text("\n".join(lines) + "\n")
 
-    # Self-check a known high-traffic URL and the noindex contract.
-    doctor = (DIST / "piece-details/doctor-s-house-51438/r/rec7RJsAL5ubJv88I/index.html").read_text()
-    assert 'name="robots" content="noindex, nofollow, noarchive"' in doctor
+    doctor_path = DIST / "piece-details/doctor-s-house-51438/r/rec7RJsAL5ubJv88I.html"
+    doctor = doctor_path.read_text()
     assert 'rel="canonical" href="https://www.snowvillagefinder.com/piece-details/doctor-s-house-51438/r/rec7RJsAL5ubJv88I"' in doctor
     assert 'rel="sponsored nofollow noopener"' in doctor
     assert "campid=5339226795" in doctor
@@ -1492,13 +1515,51 @@ def main() -> None:
     assert "Check current eBay prices" in doctor
     assert "median eBay asking price" in doctor
     assert "sold prices" not in doctor.lower()
-    assert (DIST / "piece-details/christmas-carol-cemetery-set-of-3-6000601/r/recK2mNNGZKTQJFQK/index.html").exists()
-    assert "Disallow: /" in (DIST / "robots.txt").read_text()
-    assert "noarchive" in (DIST / "_headers").read_text()
+    assert (DIST / "piece-details/christmas-carol-cemetery-set-of-3-6000601/r/recK2mNNGZKTQJFQK.html").exists()
+    assert not (DIST / "vercel.json").exists()
     assert not any(path == "/values" or path.startswith("/values/") for path in written)
+    headers = (DIST / "_headers").read_text()
+    robots_txt = (DIST / "robots.txt").read_text()
+    if NOINDEX:
+        assert 'name="robots" content="noindex, nofollow, noarchive"' in doctor
+        assert "Disallow: /" in robots_txt
+        assert "noarchive" in headers
+        assert "Preview by Red Clay Local" in doctor
+    else:
+        assert "noindex" not in doctor.lower()
+        assert "noindex" not in headers.lower()
+        assert robots_txt == "User-agent: *\nAllow: /\n\nSitemap: https://www.snowvillagefinder.com/sitemap.xml\n"
+        sitemap = (DIST / "sitemap.xml").read_text()
+        assert sitemap.startswith("<?xml")
+        assert "<urlset" in sitemap
+        assert "https://www.snowvillagefinder.com/" in sitemap
+        assert "https://www.snowvillagefinder.com/pieces" in sitemap
+        assert "https://www.snowvillagefinder.com/pieces/" not in sitemap
+        assert "Built by Red Clay Local" in doctor
+        assert "Preview by Red Clay Local" not in doctor
+        for page in DIST.rglob("*.html"):
+            text = page.read_text(errors="replace").lower()
+            if "noindex" in text:
+                raise SystemExit(f"noindex leaked into {page}")
     if gaps:
         raise SystemExit(f"{len(gaps)} live URLs were not generated. See www/PARITY.md")
     print(f"wrote {len(written):,} pages, 0 sitemap gaps, {len(extras):,} extra catalog pages")
+
+
+def write_sitemap(paths: set[str]) -> None:
+    locs = []
+    for path in sorted(paths):
+        if path == "/404":
+            continue
+        loc = "https://www.snowvillagefinder.com/" if path == "/" else "https://www.snowvillagefinder.com" + path
+        locs.append(f"  <url><loc>{escape(loc)}</loc></url>")
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "\n".join(locs)
+        + "\n</urlset>\n"
+    )
+    (DIST / "sitemap.xml").write_text(xml)
 
 
 if __name__ == "__main__":
