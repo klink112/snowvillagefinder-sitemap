@@ -189,6 +189,31 @@ def junk_pm(raw: dict) -> bool:
     return raw.get("id") == "recHjUGLkdkqIelSJ" or name == "Name" or slug.lower() == "slug"
 
 
+def line_page_for(raw: dict) -> str:
+    series = raw.get("Series") or ""
+    if series == "Snow Village":
+        return "/original-snow-village"
+    if series == "Unsorted":
+        return "/pieces"
+    page = raw.get("Line Page URL") or "/pieces"
+    # Small lines have no collection hub, so the series crumb opens that series.
+    if page in {"/pieces", "/collections"} and series:
+        return "/search?line=" + quote_plus(series)
+    return page
+
+
+def line_label_for(raw: dict) -> str:
+    if (raw.get("Series") or "") == "Unsorted":
+        return "All pieces"
+    return raw.get("Line Label") or raw.get("Series") or ""
+
+
+def crumb_for(raw: dict) -> str:
+    if (raw.get("Series") or "") == "Unsorted":
+        return "All pieces"
+    return raw.get("Crumb Label") or raw.get("Line Label") or raw.get("Series") or "Catalog"
+
+
 def norm_sv(raw: dict) -> dict:
     photo = raw.get("eBay Photo URL") or ""
     if "ebayimg.com" not in photo:
@@ -213,8 +238,8 @@ def norm_sv(raw: dict) -> dict:
         "aliases": raw.get("Search Aliases") or "",
         "slug": raw.get("SEO:Slug") or "",
         "seoTitle": raw.get("SEO:Title") or "",
-        "lineLabel": raw.get("Line Label") or raw.get("Series") or "",
-        "linePage": "/original-snow-village" if raw.get("Series") == "Snow Village" else (raw.get("Line Page URL") or "/pieces"),
+        "lineLabel": line_label_for(raw),
+        "linePage": line_page_for(raw),
         "seriesPage": raw.get("Series Page URL") or "",
         "seriesPageLabel": raw.get("Series Page Label") or "",
         "valueGuide": raw.get("Value Guide URL") or "",
@@ -241,7 +266,7 @@ def norm_sv(raw: dict) -> dict:
         "holyGrail": bool(raw.get("Holy Grail")),
         "rareToday": bool(raw.get("Rare Today")),
         "sortName": raw.get("SortName") or (raw.get("Name") or "").lower(),
-        "crumb": raw.get("Crumb Label") or raw.get("Line Label") or raw.get("Series") or "Catalog",
+        "crumb": crumb_for(raw),
         "alt": raw.get("Alt Text") or "",
         "retirementList": raw.get("D56 Public Retirement List") or "",
         "lineKey": raw.get("Line Key") or "",
@@ -344,6 +369,11 @@ def canonical(path: str) -> str:
     return WWW + "/" if path == "/" else WWW + path
 
 
+def uses_precious_moments(path: str) -> bool:
+    """Precious Moments hubs, including the worth page that does not share the prefix."""
+    return path == "/worth-precious-moments" or path.startswith("/precious-moments")
+
+
 def current_attr(path: str, href: str) -> str:
     if href == "/":
         on = path == "/"
@@ -352,7 +382,7 @@ def current_attr(path: str, href: str) -> str:
     elif href == "/a-z-index-a-f":
         on = path.startswith("/a-z-index-")
     elif href == "/precious-moments":
-        on = path.startswith("/precious-moments")
+        on = uses_precious_moments(path)
     else:
         on = path == href
     return ' aria-current="page"' if on else ""
@@ -403,7 +433,7 @@ def shell(title: str, description: str, path: str, body: str, json_ld: list | No
 <button id="toggle" aria-controls="nav" aria-expanded="false" aria-label="Menu"><svg><path d="M2 6h20M2 12h20M2 18h20"/></svg></button>
 <nav id="nav"><a href="/search">Search</a><a href="/collections">Collections</a><a href="{GUIDE_VALUES}">Price Guide</a><a href="/retired">Retired Pieces</a><a class="check" href="/checklists"><svg><use href="#book"/></svg>Printable Checklists</a></nav></div></header>
 {body}
-<footer><div class="wrap directory"><div><h3>Browse the catalog</h3><a href="/pieces">Department 56</a><a href="/precious-moments">Precious Moments</a><a href="/collections">All collections</a><a href="/a-z-index-a-f">A–Z index</a></div><div><h3>Collector resources</h3><a href="{GUIDE_VALUES}">Price guide</a><a href="/checklists">Printable checklists</a><a href="/rarest-snow-village-pieces">Rare finds</a><a href="/retired">Retired pieces</a></div><div><h3>Snow Village Finder</h3><a href="/about">About</a><a href="/faq">FAQ</a><a href="/feedback">Report a correction</a><a href="/privacy">Privacy</a></div></div><div class="wrap fine"><div>Independent of Department 56 and Enesco. We may earn a commission from eBay links.</div><a href="https://redclaylocal.com/">{credit}</a></div></footer>
+<footer><div class="wrap directory"><div><h3>Browse the catalog</h3><a href="/pieces">Department 56</a><a href="/precious-moments"{current_attr(path, "/precious-moments")}>Precious Moments</a><a href="/collections">All collections</a><a href="/a-z-index-a-f">A–Z index</a></div><div><h3>Collector resources</h3><a href="{GUIDE_VALUES}">Price guide</a><a href="/checklists">Printable checklists</a><a href="/rarest-snow-village-pieces">Rare finds</a><a href="/retired">Retired pieces</a></div><div><h3>Snow Village Finder</h3><a href="/about">About</a><a href="/faq">FAQ</a><a href="/feedback">Report a correction</a><a href="/privacy">Privacy</a></div></div><div class="wrap fine"><div>Independent of Department 56 and Enesco. We may earn a commission from eBay links.</div><a href="https://redclaylocal.com/">{credit}</a></div></footer>
 </body>
 </html>
 """
@@ -804,10 +834,15 @@ def h1_from(hub: dict) -> str:
 def render_list_page(hub: dict, sections: list[tuple[str, list[dict]]]) -> str:
     title = hub.get("title") or h1_from(hub)
     desc = public_text(hub.get("description") or f"{h1_from(hub)}. eBay figures on these pages are asking prices on active listings.")
-    # Original Snow Village is a line hub like Dickens, past the usual 900-piece list cutoff.
-    card_limit = 5000 if hub.get("path") == "/original-snow-village" else 900
+    # Line hubs and the Precious Moments worth pages stay card grids past the usual 900-piece cutoff.
+    wide = {"/original-snow-village", "/worth-precious-moments", "/precious-moments-worth"}
+    card_limit = 5000 if hub.get("path") in wide else 900
     blocks = []
-    if len(sections) == 1:
+    if hub.get("path") == "/retired" and len(sections) > 1:
+        blocks.append(piece_list(sections[0][1], card_limit=card_limit))
+        for label, items in sections[1:]:
+            blocks.append(piece_list(items, label, card_limit=card_limit))
+    elif len(sections) == 1:
         label, items = sections[0]
         blocks.append(piece_list(items, card_limit=card_limit))
     else:
@@ -933,13 +968,16 @@ def render_collections(hub, counts, collections) -> str:
 
 def render_search(pieces, moments) -> str:
     index = []
-    for piece in pieces + moments:
-        index.append([piece["name"], piece.get("sku") or "", piece["path"], piece.get("series") or piece.get("lineLabel") or ""])
+    for piece in pieces:
+        index.append([piece["name"], piece.get("sku") or "", piece["path"], piece.get("series") or "", ""])
+    for piece in moments:
+        index.append([piece["name"], piece.get("sku") or "", piece["path"], "Precious Moments", piece.get("series") or ""])
     (DIST / "assets").mkdir(parents=True, exist_ok=True)
     (DIST / "assets" / "search.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")))
-    lines = sorted({p["series"] for p in pieces if p.get("series") and p["series"] != "Unsorted"})
+    lines = {p["series"] for p in pieces if p.get("series") and p["series"] != "Unsorted"}
+    lines.add("Precious Moments")
     line_html = "".join(
-        f'<li><a href="/search?q={quote_plus(name)}">{e(name)}</a></li>' for name in lines
+        f'<li><a href="/search?line={quote_plus(name)}">{e(name)}</a></li>' for name in sorted(lines, key=str.lower)
     )
     lede = "Search Department 56 and Precious Moments by name, item number, or series. Results show median eBay asking prices when the catalog has them."
     inner = page_banner("Find a piece", lede, "Catalog search", "/") + """
@@ -949,38 +987,105 @@ def render_search(pieces, moments) -> str:
   <input id="q" name="q" type="search" placeholder="Search by name or item #">
   <button class="btn" type="submit">Search</button>
 </form>
+<p id="count" class="count" role="status"></p>
 <div id="results" class="piece-grid catalog-results"></div>
+<div class="paging" id="pager" hidden>
+  <button type="button" id="prev">Previous</button>
+  <span id="page"></span>
+  <button type="button" id="next">Next</button>
+</div>
 <h2>Lines</h2>
 <ul class="plain">""" + line_html + """</ul>
 </div>
 <script>
 (function () {
+  var PAGE = 48;
   var input = document.getElementById("q");
   var list = document.getElementById("results");
+  var count = document.getElementById("count");
+  var pager = document.getElementById("pager");
+  var prev = document.getElementById("prev");
+  var next = document.getElementById("next");
+  var pageLabel = document.getElementById("page");
   var data = [];
-  function show(items) {
-    list.innerHTML = items.slice(0, 24).map(function (row) {
-      var name = row[0].replace(/[&<>]/g, "");
-      var sku = row[1] ? "<p>Item #" + String(row[1]).replace(/[&<>]/g, "") + "</p>" : "";
-      var series = row[3] ? "<p>" + row[3].replace(/[&<>]/g, "") + "</p>" : "";
-      return "<article class='pcard'><h3><a href='" + row[2] + "'>" + name + "</a></h3>" +
-        sku + series + "<p class='pcard-actions'><a class='pill ghost' href='" + row[2] + "'>Details</a></p></article>";
-    }).join("") || "<p>No matches in this catalog.</p>";
+  var hits = [];
+  var page = 0;
+  var line = "";
+  function esc(value) {
+    return String(value || "").replace(/[&<>"']/g, function (ch) {
+      return {"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;","'":"&#39;"}[ch];
+    });
   }
-  function apply() {
-    var q = (input.value || "").trim().toLowerCase();
-    if (!q) { list.innerHTML = ""; return; }
-    show(data.filter(function (row) {
-      var line = String(row[3] || "").toLowerCase();
-      return row[0].toLowerCase().indexOf(q) !== -1 || String(row[1]).toLowerCase().indexOf(q) !== -1 || line.indexOf(q) !== -1;
-    }));
+  function numeral(n) { return n.toLocaleString(); }
+  function query() { return (input.value || "").trim().toLowerCase(); }
+  function matchesLine(row) {
+    return !line || row[3] === line;
   }
+  function matchesText(row, q) {
+    if (!q) return true;
+    var series = String(row[3] || "").toLowerCase();
+    var detail = String(row[4] || "").toLowerCase();
+    return row[0].toLowerCase().indexOf(q) !== -1 || String(row[1]).toLowerCase().indexOf(q) !== -1 || series.indexOf(q) !== -1 || detail.indexOf(q) !== -1;
+  }
+  function card(row) {
+    var seriesName = row[4] || row[3];
+    var sku = row[1] ? "<p>Item #" + esc(row[1]) + "</p>" : "";
+    var series = seriesName ? "<p>" + esc(seriesName) + "</p>" : "";
+    var href = esc(row[2]);
+    return "<article class='pcard'><h3><a href='" + href + "'>" + esc(row[0]) + "</a></h3>" +
+      sku + series + "<p class='pcard-actions'><a class='pill ghost' href='" + href + "'>Details</a></p></article>";
+  }
+  function render() {
+    var q = query();
+    if (!q && !line) {
+      list.innerHTML = "";
+      count.textContent = "";
+      pager.hidden = true;
+      return;
+    }
+    var total = hits.length;
+    if (!total) {
+      list.innerHTML = "";
+      count.textContent = "No matches in this catalog.";
+      pager.hidden = true;
+      return;
+    }
+    var pages = Math.ceil(total / PAGE);
+    if (page >= pages) page = pages - 1;
+    var start = page * PAGE;
+    var slice = hits.slice(start, start + PAGE);
+    var end = start + slice.length;
+    count.textContent = "Showing " + numeral(start + 1) + "–" + numeral(end) + " of " + numeral(total) + " matches";
+    list.innerHTML = slice.map(card).join("");
+    pager.hidden = pages < 2;
+    pageLabel.textContent = (page + 1) + " / " + pages;
+    prev.disabled = page === 0;
+    next.disabled = page + 1 >= pages;
+  }
+  function apply(reset) {
+    if (reset) page = 0;
+    var q = query();
+    hits = data.filter(function (row) { return matchesLine(row) && matchesText(row, q); });
+    render();
+    var params = new URLSearchParams();
+    if (q) params.set("q", input.value.trim());
+    if (line) params.set("line", line);
+    var nextUrl = "/search" + (params.toString() ? "?" + params.toString() : "");
+    if (location.pathname + location.search !== nextUrl) history.replaceState(null, "", nextUrl);
+  }
+  input.form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    apply(true);
+  });
+  prev.addEventListener("click", function () { if (page) { page -= 1; render(); list.scrollIntoView({block:"start"}); } });
+  next.addEventListener("click", function () { page += 1; render(); list.scrollIntoView({block:"start"}); });
   var params = new URLSearchParams(location.search);
+  line = params.get("line") || "";
   if (params.get("q")) input.value = params.get("q");
   fetch("/assets/search.json").then(function (r) { return r.json(); }).then(function (rows) {
     data = rows;
-    apply();
-    input.addEventListener("input", apply);
+    apply(false);
+    input.addEventListener("input", function () { apply(true); });
   });
 })();
 </script>
@@ -1329,15 +1434,84 @@ th { background:var(--navy); color:#F7ECD8; }
 """
 
 
-def section_counts(pieces: list[dict], hubs: list[dict]) -> dict[str, int]:
+PM_MEDIAN_FILTER = [{
+    "op": "AND",
+    "exprs": [{"field": "eBay Median Ask", "type": "NUMERIC", "op": "IS_NOT_EMPTY", "value": []}],
+}]
+RETIRED_2026_GROUPS = (
+    ("Original Snow Village", "2026 Village Retirements", frozenset({"Snow Village"})),
+    ("North Pole Series", "2026 Village Retirements", frozenset({"North Pole Series"})),
+    ("Dickens' Village", "2026 Village Retirements", frozenset({"Dickens' Village"})),
+    ("Christmas in the City", "2026 Village Retirements", frozenset({"Christmas in the City"})),
+    ("Snow Village Halloween & Harvest", "2026 Halloween & Harvest Village Retirements", None),
+)
+
+
+def priced_moments(moments: list[dict]) -> list[dict]:
+    return [piece for piece in moments if piece.get("median") not in (None, "")]
+
+
+def hub_for_render(hub: dict, moments: list[dict]) -> dict:
+    view = hub
+    if hub["path"] == "/precious-moments-worth":
+        view = {**hub, "conditions": PM_MEDIAN_FILTER}
+    if hub["path"] in {"/worth-precious-moments", "/precious-moments-worth"}:
+        priced = priced_moments(moments)
+        med = statistics.median(float(piece["median"]) for piece in priced) if priced else None
+        median_bit = f" (line median {money(med)})" if med is not None else ""
+        view = {
+            **view,
+            "description": (
+                f"Precious Moments: {len(priced):,} figurines with a median eBay asking price{median_bit}. "
+                "These are asking prices on active listings."
+            ),
+        }
+    return view
+
+
+def retired_2026_sections(pieces: list[dict]) -> list[tuple[str, list[dict]]]:
+    sections = []
+    for label, listing, series in RETIRED_2026_GROUPS:
+        rows = [
+            piece for piece in pieces
+            if piece.get("retirementList") == listing and (series is None or piece.get("series") in series)
+        ]
+        rows.sort(key=lambda piece: piece.get("sortName") or "")
+        if rows:
+            sections.append((label, rows))
+    return sections
+
+
+def retired_year_unknown(pieces: list[dict]) -> list[dict]:
+    rows = [
+        piece for piece in pieces
+        if piece.get("status") in {"Retired", "Limited Edition"}
+        and not piece.get("yearRetired")
+        and not piece.get("retiredYear")
+    ]
+    rows.sort(key=lambda piece: piece.get("sortName") or "")
+    return rows
+
+
+def sections_for_hub(hub: dict, pieces: list[dict], moments: list[dict]) -> list[tuple[str, list[dict]]]:
+    if hub["path"] == "/retired-2026":
+        return retired_2026_sections(pieces)
+    dataset = moments if uses_precious_moments(hub["path"]) else pieces
+    fields = PM_FIELDS if dataset is moments else SV_FIELDS
+    sections = sections_for(hub, dataset, fields)
+    if hub["path"] == "/retired":
+        sections = sections + [("Retirement year not listed", retired_year_unknown(pieces))]
+    return sections
+
+
+def section_counts(pieces: list[dict], moments: list[dict], hubs: list[dict]) -> dict[str, int]:
     counts = {}
-    by_path = {h["path"]: h for h in hubs}
     for hub in hubs:
-        if not hub["path"].startswith("/precious"):
-            sections = sections_for(hub, pieces, SV_FIELDS)
-            if sections:
-                ids = {piece["id"] for _, items in sections for piece in items}
-                counts[hub["path"]] = len(ids)
+        view = hub_for_render(hub, moments)
+        sections = sections_for_hub(view, pieces, moments)
+        if sections:
+            ids = {piece["id"] for _, items in sections for piece in items}
+            counts[hub["path"]] = len(ids)
     counts["series:Snow Village"] = sum(1 for piece in pieces if piece.get("series") == "Snow Village")
     return counts
 
@@ -1386,7 +1560,7 @@ def main() -> None:
         write_page(piece["path"], render_piece(piece, guide_by_id), written)
 
     hub_by_path = {hub["path"]: hub for hub in hubs}
-    counts = section_counts(pieces, hubs)
+    counts = section_counts(pieces, moments, hubs)
     rare = sorted((p for p in pieces if p["rareToday"]), key=lambda p: (-(p.get("median") or -1), p["sortName"]))
 
     specials = {
@@ -1458,10 +1632,9 @@ def main() -> None:
     for hub in hubs:
         if hub["path"] in specials:
             continue
-        dataset = moments if hub["path"].startswith("/precious-moments") else pieces
-        fields = PM_FIELDS if dataset is moments else SV_FIELDS
-        sections = sections_for(hub, dataset, fields)
-        write_page(hub["path"], render_list_page(hub, sections), written)
+        view = hub_for_render(hub, moments)
+        sections = sections_for_hub(view, pieces, moments)
+        write_page(hub["path"], render_list_page(view, sections), written)
 
     write_page(
         "/404",
@@ -1580,6 +1753,59 @@ def main() -> None:
     dickens_html = (DIST / (dickens["path"].strip("/") + ".html")).read_text()
     assert 'href="/dickens-village"' in dickens_html
     assert 'href="/original-snow-village"' not in dickens_html
+    series_crumbs = [p for p in pieces if p["linePage"].startswith("/search?line=")]
+    assert len(series_crumbs) == 271
+    unsorted = [p for p in pieces if p.get("series") == "Unsorted"]
+    assert len(unsorted) == 9
+    assert all(p["crumb"] == "All pieces" and p["lineLabel"] == "All pieces" and p["linePage"] == "/pieces" for p in unsorted)
+    unsorted_html = (DIST / (unsorted[0]["path"].strip("/") + ".html")).read_text()
+    assert '<a href="/pieces">All pieces</a>' in unsorted_html
+    assert '<a class="tag gold" href="/pieces">All pieces</a>' in unsorted_html
+    merry = next(p for p in pieces if p.get("series") == "Merry Makers")
+    assert merry["linePage"] == "/search?line=Merry+Makers"
+    merry_html = (DIST / (merry["path"].strip("/") + ".html")).read_text()
+    assert 'href="/search?line=Merry+Makers"' in merry_html
+    priced = priced_moments(moments)
+    assert len(priced) == 1540
+    for worth_path in ("/worth-precious-moments", "/precious-moments-worth"):
+        worth_html = (DIST / (worth_path.strip("/") + ".html")).read_text()
+        worth_links = set(re.findall(r'href="(/precious-moments-details/[^"]+)"', worth_html))
+        assert worth_links == {p["path"] for p in priced}
+        assert "/piece-details/" not in worth_html
+        assert "No catalog filter is published" not in worth_html
+        assert 'href="/precious-moments" aria-current="page"' in worth_html
+        assert "These are asking prices on active listings." in worth_html
+    groups = retired_2026_sections(pieces)
+    assert [label for label, _items in groups] == [
+        "Original Snow Village",
+        "North Pole Series",
+        "Dickens' Village",
+        "Christmas in the City",
+        "Snow Village Halloween & Harvest",
+    ]
+    retired_2026_ids = [piece["id"] for _label, items in groups for piece in items]
+    assert len(retired_2026_ids) == 64 and len(set(retired_2026_ids)) == 64
+    retired_2026_html = (DIST / "retired-2026.html").read_text()
+    assert retired_2026_html.count('class="pcard"') == 64
+    for label, _items in groups:
+        assert f"<h2>{e(label)}</h2>" in retired_2026_html
+    assert "<h2>2026 Village Retirements</h2>" not in retired_2026_html
+    stray_2025 = [p for p in pieces if p.get("series") == "Snow Village" and p.get("yearRetired") == "2025" and not p.get("retirementList")]
+    assert len(stray_2025) == 12
+    assert not any(p["path"] in retired_2026_html for p in stray_2025)
+    unknown = retired_year_unknown(pieces)
+    assert len(unknown) == 218
+    retired_html = (DIST / "retired.html").read_text()
+    assert "<h2>Retirement year not listed</h2>" in retired_html
+    assert all(piece["path"] in retired_html for piece in unknown)
+    known_ids = {piece["id"] for label, items in sections_for_hub(hub_by_path["/retired"], pieces, moments) if label != "Retirement year not listed" for piece in items}
+    assert not (known_ids & {piece["id"] for piece in unknown})
+    search_html = (DIST / "search.html").read_text()
+    assert 'href="/search?line=Snow+Village"' in search_html
+    assert 'href="/search?line=Precious+Moments"' in search_html
+    assert 'href="/search?q=' not in search_html
+    assert 'class="piece-grid catalog-results"' in search_html
+    assert "Showing " in search_html
     print(f"wrote {len(written):,} pages, 0 sitemap gaps, {len(extras):,} extra catalog pages")
 
 
